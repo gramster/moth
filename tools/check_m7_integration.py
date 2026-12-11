@@ -230,11 +230,14 @@ def main():
                "-qmp", "stdio", "-kernel", str(args.image.resolve()),
                "-drive", f"if=sd,format=raw,file={args.sd_card.resolve()},snapshot=on",
                "-d", "unimp", "-D", str(log)]
+    # The LED snapshot shares PlayEmu's prefix with EVE captures. Suppress
+    # disk writes for EVE frames here; the display swap log is checked below.
     proc = subprocess.Popen(command, stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                             text=True,
                             env=dict(os.environ, PLAY_BOOTLOADER_CLOCKS="1",
-                                     PLAY_EVE_SNAPSHOT=str(led_prefix)))
+                                     PLAY_EVE_SNAPSHOT=str(led_prefix),
+                                     PLAY_EVE_SNAPSHOT_MAX="0"))
     midi_socket = None
     try:
         greeting = proc.stdout.readline()
