@@ -195,13 +195,14 @@ QEMU built alongside this repository and a complete Arm GNU toolchain, run:
 ```
 make -C apps/composer m7-integration-rt
 make -C apps/composer m7-integration-plus
+make -C apps/composer k66-integration
 ```
 
 The optional integration targets use Moth's production serializer to make a
 synthetic project under ignored `build/`, then boot that card in PlayEmu. They
 check project loading, Shift press/release, a knob, the main encoder, display
-swaps, and audio DMA. The generated project has a four-note wavetable phrase
-on track 1 for manual listening after pressing Play. The tests do not require
+swaps, and recorded stereo PCM after pressing Play. The generated project has
+a four-note wavetable phrase on track 1 for manual listening. The tests do not require
 the host simulator or Polyend's factory SD content.
 
 ## Layout

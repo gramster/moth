@@ -147,7 +147,14 @@ static void init_bank(ses_t *s)
     proj_project_t *p = s->live.p;
     int t;
 
-    if (!b->valid || b->defaults) return;
+    /* A project saved before session chunks existed leaves both banks clear
+     * in ses_file_load_begin(). Give its active bank a valid default before
+     * importing the project's pattern into C001. */
+    if (!b->valid) {
+        ses_bank_defaults(b, s->active_deck ? "SONG B" : "SONG A",
+                          p ? p->tempo : 120.0f);
+    }
+    if (b->defaults) return;
     for (t = 0; t < SES_TRACKS; t++) {
         if (!b->clip[ses_clip_index(t, 0)].used) import_pattern(b, p, t);
         b->pat[0].clip[t] = (int16_t)(b->clip[ses_clip_index(t, 0)].used

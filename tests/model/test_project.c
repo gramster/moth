@@ -1599,6 +1599,33 @@ static void test_join_chunks(void)
     free(buf);
 }
 
+static void test_legacy_pattern_import(void)
+{
+    static ses_t session;
+    static uint8_t file[1024 * 1024];
+    proj_project_t *p = proj_get();
+    const seq_lane_step_t *cell;
+    size_t bytes;
+
+    proj_set_session(NULL);
+    proj_init(p);
+    put_step(&p->track[0].pattern[0], 0, 65);
+    bytes = project_file_save(NULL, p, file, sizeof file);
+    CHECK(bytes > 0, "legacy pattern: saved without session chunks");
+    if (!bytes) return;
+
+    proj_init(p);
+    ses_init(&session);
+    proj_set_session(&session); /* boot attaches an empty default clip */
+    CHECK(project_file_load(NULL, p, file, bytes) == 2,
+          "legacy pattern: project loads");
+    cell = ses_clip_cell_const(ses_active(&session), ses_clip_index(0, 0),
+                               0, 0);
+    CHECK(cell && (cell->flags & SEQ_LANE_FLAG_ON) && cell->note == 65,
+          "legacy pattern: active clip imports saved note");
+    proj_set_session(NULL);
+}
+
 int main(void)
 {
     test_model();
@@ -1620,6 +1647,7 @@ int main(void)
     test_engn_polyphony_roundtrip();
     test_load_errors();
     test_join_chunks();
+    test_legacy_pattern_import();
 
     printf("project model: %d checks, %d failures\n", checks, fails);
     return fails ? 1 : 0;

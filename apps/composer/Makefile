@@ -199,6 +199,13 @@ $(ROOT)/build/qemu-card/COMPOSER.SYN: $(ROOT)/tools/make_qemu_project.c \
 	$(ROOT)/build/make_qemu_project $@
 $(ROOT)/build/qemu-project.img: $(ROOT)/build/qemu-card/COMPOSER.SYN
 	$(PLAYEMU_MK_SD) $(ROOT)/build/qemu-card $@
+k66-integration: build/composer.elf $(ROOT)/build/qemu-project.img
+	$(OBJCOPY) -O binary build/composer.elf build/composer.bin
+	$(PYTHON) $(ROOT)/tools/check_k66_integration.py \
+		--qemu $(PLAYEMU_QEMU) --nm $(CROSS)nm \
+		--elf build/composer.elf --image build/composer.bin \
+		--sd-card $(ROOT)/build/qemu-project.img
+.PHONY: k66-integration
 m7-integration-rt: m7-link-rt $(ROOT)/build/qemu-project.img
 	$(OBJCOPY) -O binary build/lp_m7_rt/composer.elf build/lp_m7_rt/composer.bin
 	$(PYTHON) $(ROOT)/tools/check_m7_integration.py \

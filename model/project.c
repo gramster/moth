@@ -154,6 +154,7 @@ void proj_set_session(struct ses_s *s)
 {
     s_session = s;
     if (s_session) ses_attach_project(s_session, proj_get());
+    else seq_lane_set_source(NULL, NULL);
 }
 
 struct ses_s *proj_get_session(void)

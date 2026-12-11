@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Check a real Moth project and controls in PlayEmu QEMU."""
 import argparse
+import array
 import json
 import os
 import re
 import subprocess
 import time
+import wave
 from pathlib import Path
 
 
@@ -85,8 +87,13 @@ def main():
                                r"^([0-9a-f]+) 0000001e b raw_a$")
     encoder_addr = symbol_address(args.nm, elf,
                                   r"^([0-9a-f]+) 00000004 b click_count$")
+    playing_addr = symbol_address(args.nm, elf,
+                                  r"^([0-9a-f]+) 00000004 B g_playing$")
     log = args.image.with_suffix(".integration.log").resolve()
-    command = [str(args.qemu.resolve()), "-M", args.machine,
+    recording = args.image.with_suffix(".integration.wav").resolve()
+    recording.unlink(missing_ok=True)
+    command = [str(args.qemu.resolve()), "-M", f"{args.machine},audiodev=play",
+               "-audiodev", f"wav,id=play,path={recording}",
                "-display", "none", "-serial", "none", "-monitor", "none",
                "-qmp", "stdio", "-kernel", str(args.image.resolve()),
                "-drive", f"if=sd,format=raw,file={args.sd_card.resolve()},snapshot=on",
@@ -136,13 +143,30 @@ def main():
                                signed=True)
         if after != before + 1:
             raise RuntimeError(f"{args.machine}: encoder count {before} -> {after}")
+        # Moth's transport key is the middle button below the screen.
+        pointer(proc, 340, 410)
+        for down in (True, False):
+            reply(proc, {"execute": "input-send-event", "arguments": {"events": [
+                {"type": "btn", "data": {"button": "left", "down": down}}
+            ]}})
+            time.sleep(.3)
+        time.sleep(4)
+        playing = int.from_bytes(memory(proc, playing_addr, 4), "little")
+        if playing != 1:
+            raise RuntimeError(f"{args.machine}: Play key did not start transport")
     finally:
         proc.terminate()
         proc.communicate(timeout=3)
     output = log.read_text(errors="replace")
     if output.count("display swap") < 2 or output.count("DMA0 half interrupt") < 2:
         raise RuntimeError(f"{args.machine}: missing display/audio activity; {log}")
-    print(f"{args.machine}: project, Shift, knob, encoder, display and audio passed")
+    with wave.open(str(recording)) as wav:
+        pcm = array.array("h")
+        pcm.frombytes(wav.readframes(wav.getnframes()))
+        if (wav.getnchannels(), wav.getsampwidth(), wav.getframerate()) != \
+                (2, 2, 44100) or max(map(abs, pcm), default=0) < 1000:
+            raise RuntimeError(f"{args.machine}: loaded project produced no audible PCM")
+    print(f"{args.machine}: project, controls, display and audible PCM passed")
 
 
 if __name__ == "__main__":
