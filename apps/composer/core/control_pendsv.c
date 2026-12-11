@@ -46,7 +46,7 @@ static int mod_prep_pending(void *user)
 
 static uint32_t prep_clock(void)
 {
-    return DWT_CYCCNT;
+    return hal_cpu_cycles();
 }
 
 /* After engine_init() (which rebinds every comb to its own line) and
@@ -85,7 +85,7 @@ void composer_pendsv_kick(void)
 
 void control_pendsv(void)
 {
-    uint32_t t0 = DWT_CYCCNT, dt;
+    uint32_t t0 = hal_cpu_cycles(), dt;
     uint32_t processed = 0;
     int need_la_refresh = 0;
     int did_reset = 0;
@@ -464,7 +464,7 @@ void control_pendsv(void)
             break;
         }
         processed++;
-        if ((DWT_CYCCNT - t0) >= 500u * COMPOSER_CYCLES_PER_US) break;
+        if ((hal_cpu_cycles() - t0) >= 500u * COMPOSER_CYCLES_PER_US) break;
     }
     if (need_la_refresh) {
         uint32_t audio = atomic_load_explicit(&g_la.audio,
@@ -587,7 +587,7 @@ void control_pendsv(void)
     /* Block prep last: bounded, and the audio ISR re-pends while a job
      * still has work (block_prep_pending). */
     (void)block_prep_run(&g_block_prep);
-    dt = DWT_CYCCNT - t0;
+    dt = hal_cpu_cycles() - t0;
     g_pendsv_last_cycles += dt;
     g_control_sum += dt;
     if (g_control_count >= 2048u) {   /* pump mean window */

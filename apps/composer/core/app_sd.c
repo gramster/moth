@@ -674,12 +674,12 @@ static int save_begin(const char *path, int mark, int quiet)
     if (mask_pendsv) pendsv_mask();
     g_loop_op = mark ? "SAVE-SNAP" : "AUTOSAVE-SNAP";
     {
-        uint32_t t_snap = DWT_CYCCNT;
+        uint32_t t_snap = hal_cpu_cycles();
 
         sd_export_env_tables();
         len = project_file_save(&g_engine, proj_get(), g_project,
                                 sizeof g_project);
-        g_save_snap_cycles = DWT_CYCCNT - t_snap;
+        g_save_snap_cycles = hal_cpu_cycles() - t_snap;
     }
     if (mask_pendsv) pendsv_unmask();
     if (len == 0) {
@@ -821,12 +821,12 @@ UI_SIZE static size_t proj_swap_capture(int slot)
     pendsv_mask();
     g_loop_op = "SWAP-SNAP";
     {
-        uint32_t t_snap = DWT_CYCCNT;
+        uint32_t t_snap = hal_cpu_cycles();
 
         sd_export_env_tables();
         len = project_file_save(&g_engine, proj_get(), g_project,
                                 sizeof g_project);
-        g_save_snap_cycles = DWT_CYCCNT - t_snap;
+        g_save_snap_cycles = hal_cpu_cycles() - t_snap;
     }
     pendsv_unmask();
     seq_resume(was_playing);

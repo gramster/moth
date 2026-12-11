@@ -46,10 +46,8 @@ static int cpu_meters_init(void)
     g_audio_period_cycles = (uint32_t)((128ull *
         g_core_cycles_per_us * 1000000ull) / 44100ull);
 #endif
-    DWT_DEMCR |= 0x01000000u;   /* TRCENA */
-    DWT_CYCCNT = 0;
-    DWT_CTRL |= 1u;             /* CYCCNTENA */
-    FPCCR |= (1u << 31) | (1u << 30);  /* ASPEN | LSPEN */
+    hal_cpu_cycle_counter_start();
+    hal_cpu_fp_lazy_enable();
     return 0;
 }
 
@@ -210,7 +208,7 @@ void composer_lane_bends_clear(void)
 }
 /* Block-rate MOD application state: once per 32-frame block. */
 mod_audio_t g_mod_audio __attribute__((aligned(16)));
-static uint32_t mod_cycles_now(void) { return DWT_CYCCNT; }
+static uint32_t mod_cycles_now(void) { return hal_cpu_cycles(); }
 step_play_t *g_step_play;
 uint8_t g_track_armed[PROJ_TRACKS] UI_SDRAM;
 
@@ -559,10 +557,10 @@ APP_RAMFUNC_HI __attribute__((optimize("Os"))) static void apply_cmd(const cmd_t
     case CMD_ENGINE:
 #if SOAK
         {
-            uint32_t st0 = DWT_CYCCNT;
+            uint32_t st0 = hal_cpu_cycles();
 
             engine_set_type(&g_engine, c->scope, c->a);
-            g_soak_st_cyc = DWT_CYCCNT - st0;       /* W-09: what the switch costs */
+            g_soak_st_cyc = hal_cpu_cycles() - st0;       /* W-09: what the switch costs */
         }
 #else
         engine_set_type(&g_engine, c->scope, c->a);
@@ -732,7 +730,7 @@ static FX_RAMFUNC_HI void fx_bus_mix(void *user, int track, const float *bus,
     const float *pre = bus;
     const float *out = bus;
 #if SOAK
-    uint32_t ph_b = DWT_CYCCNT;
+    uint32_t ph_b = hal_cpu_cycles();
 #endif
 
     if (!fx || track < 0 || track >= FX_MAX_TRACKS) return;
@@ -747,7 +745,7 @@ static FX_RAMFUNC_HI void fx_bus_mix(void *user, int track, const float *bus,
     fx_sends_mix_track(g_fx_bypass ? NULL : fx, track, out, pre,
                        left, right, frames, gl, gr, dl, dr);
 #if SOAK
-    ph_bus_add(DWT_CYCCNT - ph_b);
+    ph_bus_add(hal_cpu_cycles() - ph_b);
 #endif
 }
 
@@ -833,7 +831,7 @@ static void audio_fpu_init(void)
  * reported by usb_syslog.c ("WK" line), and reset with MX. */
 __attribute__((noinline)) static void ph_mark(int i)
 {
-    uint32_t n = DWT_CYCCNT;
+    uint32_t n = hal_cpu_cycles();
 
     s_ph_acc[i] += n - s_ph_t;
     s_ph_t = n;
@@ -860,10 +858,10 @@ __attribute__((noinline)) static void ph_begin(uint32_t t0)
 #define PH_MARK(i) ph_mark(i)
 static void mod_hook_timed(void *user, uint32_t frames)
 {
-    uint32_t a = DWT_CYCCNT;
+    uint32_t a = hal_cpu_cycles();
 
     mod_audio_block(user, frames);
-    s_ph_mod += DWT_CYCCNT - a;
+    s_ph_mod += hal_cpu_cycles() - a;
 }
 #else
 #define PH_MARK(i) ((void)0)
@@ -877,7 +875,7 @@ APP_RAMFUNC_HI static void audio_cb(float *left, float *right, size_t frames)
      * a host-time proxy, not a cycle-accurate MK66 measurement. */
     g_sim_dwt = hal_timer_cycles();
 #endif
-    uint32_t t0 = DWT_CYCCNT;
+    uint32_t t0 = hal_cpu_cycles();
     float target = g_master;
 #if SOAK
     ph_begin(t0);
@@ -1082,7 +1080,7 @@ APP_RAMFUNC_HI static void audio_cb(float *left, float *right, size_t frames)
 #ifdef SIM_BUILD
         g_sim_dwt = hal_timer_cycles();
 #endif
-        uint32_t dt = DWT_CYCCNT - t0;
+        uint32_t dt = hal_cpu_cycles() - t0;
         uint32_t pendsv_dt = g_pendsv_last_cycles;
 
         g_pendsv_last_cycles = 0u;
@@ -1476,9 +1474,7 @@ int main(void)
      * set FZ|DN only for the main context; the audio ISR and PendSV must use
      * the same flush-to-zero / default-NaN mode the engine was designed and
      * host-tested for. */
-#ifndef SIM_BUILD
-    (*(volatile uint32_t *)0xE000EF3Cu) |= (1u << 24) | (1u << 25);
-#endif
+    hal_cpu_fp_default_mode();
     install_pendsv();
     seq_out_state_init(&g_out_state);
     (void)seq_la_pump(&g_la, SEQ_LA_BLOCKS);
@@ -1546,7 +1542,7 @@ int main(void)
         s_last_takeover_gen = g_bt_takeover_gen;
 
         for (;;) {
-            uint32_t t0 = DWT_CYCCNT;
+            uint32_t t0 = hal_cpu_cycles();
             uint32_t now_ms = hal_millis();
             hal_event ev;
             int detents;
@@ -1773,7 +1769,7 @@ int main(void)
              * UI build or card write does not lose half a detent. */
             (void)hal_encoder_poll();
 
-            g_loop_last = DWT_CYCCNT - t0;
+            g_loop_last = hal_cpu_cycles() - t0;
             if (g_loop_last > g_loop_max) {
                 g_loop_max = g_loop_last;
                 g_loop_max_op = g_loop_op;

@@ -156,27 +156,7 @@ extern uint32_t g_audio_period_cycles;
 #define COMPOSER_CYCLES_PER_US 180u
 #define AUDIO_PERIOD_CYCLES ((uint32_t)((128ull * 180000000ull) / 44100ull))
 #endif
-#define DWT_DEMCR  (*(volatile uint32_t *)0xE000EDFCu)
-#define DWT_CTRL   (*(volatile uint32_t *)0xE0001000u)
-#define DWT_CYCCNT (*(volatile uint32_t *)0xE0001004u)
-#define FPCCR      (*(volatile uint32_t *)0xE000EF34u)
-
-#ifdef SIM_BUILD
-/* The sim runner executes this app on the PC.  DWT/SCB are board registers;
- * keep the same source but route the counters to ordinary memory.  The
- * storage is defined once in main.c so every translation unit shares it. */
-extern uint32_t g_sim_dwt;
-extern uint32_t g_sim_fpccr;
-#undef DWT_DEMCR
-#undef DWT_CTRL
-#undef DWT_CYCCNT
-#undef FPCCR
-#define DWT_DEMCR   g_sim_dwt
-#define DWT_CTRL    g_sim_dwt
-#define DWT_CYCCNT  g_sim_dwt
-#define FPCCR       g_sim_fpccr
-
-#endif
+#include "hal_cpu.h"
 
 /* UI step shadows, undo and clipboard live in SDRAM: SRAM holds the reverb
  * tank.  The attribute stays on the definitions. */

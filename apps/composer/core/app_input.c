@@ -2165,7 +2165,7 @@ UI_SIZE void button_event(const hal_event *ev)
 static uint32_t mio_now_us(void)
 {
     static uint32_t last_cyc, rem, us;
-    uint32_t c = DWT_CYCCNT;
+    uint32_t c = hal_cpu_cycles();
 
     rem += c - last_cyc;
     last_cyc = c;
