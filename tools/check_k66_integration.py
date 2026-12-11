@@ -11,7 +11,7 @@ import time
 import wave
 from pathlib import Path
 
-from check_m7_integration import memory, pointer, reply, symbol_address
+from check_m7_integration import check_knobs, memory, pointer, reply, symbol_address
 
 
 def main():
@@ -30,6 +30,8 @@ def main():
                                          r"^([0-9a-f]+) 00000001 b configured$")
     track_volume_addr = symbol_address(args.nm, args.elf.resolve(),
                                        r"^([0-9a-f]+) 00000040 B g_u1_trk_base_vol$")
+    knob_addr = symbol_address(args.nm, args.elf.resolve(),
+                               r"^([0-9a-f]+) 0000001e b raw_a$")
     log = args.image.with_suffix(".integration.log").resolve()
     recording = args.image.with_suffix(".integration.wav").resolve()
     socket_path = args.image.with_suffix(".integration.sock").resolve()
@@ -92,6 +94,7 @@ def main():
             time.sleep(.1)
         if volume_zero != 0.0 or volume_full != 1.0:
             raise RuntimeError(f"K66 USB CC7 volume {volume_zero} -> {volume_full}")
+        check_knobs(proc, knob_addr, "play-k66")
         pointer(proc, 340, 410)
         for down in (True, False):
             reply(proc, {"execute": "input-send-event", "arguments": {"events": [
@@ -149,7 +152,7 @@ def main():
         tail = pcm[-wav.getframerate() * wav.getnchannels() // 2:]
         if max(map(abs, tail), default=0) >= 100:
             raise RuntimeError("K66 audio remained active after Stop")
-    print("play-k66: project, USB MIDI, display and audible PCM passed")
+    print("play-k66: project, controls, USB MIDI, display and audible PCM passed")
 
 
 if __name__ == "__main__":

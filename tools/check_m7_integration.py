@@ -70,6 +70,22 @@ def wheel(proc):
     ]}})
 
 
+def check_knobs(proc, raw_a_addr, machine):
+    # The panel's 15 knob centers, from PlayEmu's 2304x1692 skin at 2/3.
+    for knob in range(15):
+        x = round((([839, 1049, 1259, 1470, 1680][knob % 5] + 50) * 2) / 3)
+        y = round((([175, 370, 565][knob // 5] + 50) * 2) / 3)
+        pointer(proc, x, y)
+        address = raw_a_addr + knob * 2
+        before = memory(proc, address, 2)
+        wheel(proc)
+        deadline = time.monotonic() + 2.0
+        while memory(proc, address, 2) == before:
+            if time.monotonic() >= deadline:
+                raise RuntimeError(f"{machine}: knob {knob} ADC stayed flat")
+            time.sleep(.05)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--qemu", type=Path, required=True)
@@ -177,14 +193,7 @@ def main():
         time.sleep(1.5)
         if memory(proc, stable_addr, 12)[10] != 0:
             raise RuntimeError(f"{args.machine}: Shift release not debounced")
-        pointer(proc, 590, 150)
-        samples = {memory(proc, knob_addr, 2)}
-        for _ in range(3):
-            wheel(proc)
-            time.sleep(0.25)
-            samples.add(memory(proc, knob_addr, 2))
-        if len(samples) < 2:
-            raise RuntimeError(f"{args.machine}: first knob ADC sample stayed flat")
+        check_knobs(proc, knob_addr, args.machine)
         pointer(proc, 117, 410)
         before = int.from_bytes(memory(proc, encoder_addr, 4), "little",
                                 signed=True)

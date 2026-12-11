@@ -205,7 +205,7 @@ installation; bootloader acceptance and recovery still require validation.
 The optional integration targets use Moth's production serializer to make a
 synthetic project under ignored `build/`, then boot that card in PlayEmu. They
 check project loading, USB MIDI CC input and transport/clock/stop output, Shift
-press/release, a knob, the main encoder, display swaps, and recorded stereo PCM
+press/release, all fifteen knob ADC slots, the main encoder, display swaps, and recorded stereo PCM
 after pressing Play. They also stop transport and check that the recording
 ends in silence. The generated project has
 a four-note wavetable phrase on track 1 for manual listening. The tests do not require
