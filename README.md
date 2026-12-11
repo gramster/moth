@@ -196,8 +196,9 @@ three boards. Moth produces RT and Play+ development ELFs and offline update
 packages, and PlayEmu boots the ELFs with a generated SD project. These images
 are not cleared for installation. The first physical RT Play attempt with the
 offline Moth package entered a repeated flash / valid-firmware prompt loop;
-do not retry that candidate. Stock 1.6.0 was restored successfully on the
-test unit. The cause, physical wiring, USB and audio remain to be verified.
+do not retry that candidate. Stock firmware boots again on the test unit;
+the recovery steps were not recorded. The cause, physical wiring, USB and
+audio remain to be verified.
 With PlayEmu
 QEMU built alongside this repository and a complete Arm GNU toolchain, run:
 

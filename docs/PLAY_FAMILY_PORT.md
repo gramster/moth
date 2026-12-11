@@ -87,9 +87,9 @@ The file appeared in the stock update menu after adopting the
 boot was observed. The same PPF's K66 stream matches stock byte for byte;
 PlayEmu extracts and boots its RT stream, so the cause remains in the
 physical update/boot path or a hardware dependency. Do not retry this
-candidate on hardware. The user restored the original Play 1.6.0 image and
-confirmed that stock firmware boots normally, so the stock-only recovery
-route worked on this unit.
+candidate on hardware. The user subsequently confirmed that stock firmware
+boots normally. The exact recovery steps and whether the recessed-reset
+procedure succeeded were not recorded.
 
 A separate, small RT display diagnostic is available in
 `../play-ce/hal-diagnostic/play-rt`. It uses the same dual-stream SDK
