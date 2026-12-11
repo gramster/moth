@@ -47,6 +47,13 @@ was removed. The three boards passed cuts at 1%, 50% and 90% of the write.
 This checks the write phase in PlayEmu; it does not establish physical media
 flush behavior or cover every point in the final rename sequence.
 
+`live-save-k66`, `live-save-rt` and `live-save-plus` start playback from the
+generated project, save it to a disposable card while transport stays running,
+and check that the WAV recording contains nonzero audio during the save and a
+quiet tail after Stop. They also require callbacks to advance, zero reported
+underruns and a worst ISR below the board's QEMU period. All three pass; the
+virtual cycle budget and SD latency are not physical timing measurements.
+
 The M7 gates also read the SDK's callback and ISR cycle counters and SAI
 underrun count during project playback. They require at least 256 callbacks,
 zero underruns and a worst recorded ISR below the 128-frame deadline. In the

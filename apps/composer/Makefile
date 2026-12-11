@@ -311,6 +311,26 @@ save-interruption-plus: m7-link-plus $(ROOT)/build/qemu-project.img
 		--sd-card $(ROOT)/build/qemu-project.img
 .PHONY: save-interruption-k66 save-interruption-rt save-interruption-plus
 
+live-save-k66: build/composer.elf $(ROOT)/build/qemu-project.img
+	$(OBJCOPY) -O binary build/composer.elf build/composer.bin
+	$(PYTHON) $(ROOT)/tools/check_live_save_integration.py \
+		--qemu $(PLAYEMU_QEMU) --nm $(CROSS)nm --machine play-k66 \
+		--elf build/composer.elf --image build/composer.bin \
+		--sd-card $(ROOT)/build/qemu-project.img
+live-save-rt: m7-link-rt $(ROOT)/build/qemu-project.img
+	$(OBJCOPY) -O binary build/lp_m7_rt/composer.elf build/lp_m7_rt/composer.bin
+	$(PYTHON) $(ROOT)/tools/check_live_save_integration.py \
+		--qemu $(PLAYEMU_QEMU) --nm $(CROSS)nm --machine play-rt \
+		--elf build/lp_m7_rt/composer.elf --image build/lp_m7_rt/composer.bin \
+		--sd-card $(ROOT)/build/qemu-project.img
+live-save-plus: m7-link-plus $(ROOT)/build/qemu-project.img
+	$(OBJCOPY) -O binary build/lp_m7_plus/composer.elf build/lp_m7_plus/composer.bin
+	$(PYTHON) $(ROOT)/tools/check_live_save_integration.py \
+		--qemu $(PLAYEMU_QEMU) --nm $(CROSS)nm --machine play-plus \
+		--elf build/lp_m7_plus/composer.elf --image build/lp_m7_plus/composer.bin \
+		--sd-card $(ROOT)/build/qemu-project.img
+.PHONY: live-save-k66 live-save-rt live-save-plus
+
 # Compare the rendered final Source page after the same encoder detent on all
 # three targets. Captures and QEMU scratch data stay on the repository volume.
 display-parity-integration:
