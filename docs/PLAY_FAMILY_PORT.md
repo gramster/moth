@@ -114,6 +114,15 @@ The extraction and recordings stay under ignored `build/`. This verifies the
 package round trip and emulated application behavior, while leaving physical
 update acceptance and recovery open.
 
+The M7 linker now places `Reset_Handler` immediately after its 1 KiB vector
+table and asserts that it stays in the first 4 KiB of the image. The current
+RT and Play+ reset vectors are `0x60020401` and `0x60030401`; the earlier
+link placed reset roughly 400 KiB into each image because startup was last in
+the object list. Both freshly packaged images pass independent extraction and
+full PlayEmu boot, and the separate startup/SEMC probe still passes. Stock
+firmware also places reset near its vectors, but this layout change does not
+establish the Polyend loader's acceptance rule.
+
 ## Current contracts
 
 | Target | CPU | Stock application origin | External RAM evidence |

@@ -21,6 +21,8 @@ SECTIONS {
         KEEP(*(.isr_vector))
     } > FLASH
     .text : ALIGN(4) {
+        /* Keep reset code beside the vectors, as in the stock M7 images. */
+        KEEP(*(.text.Reset_Handler))
         *(.text*)
         *(.rodata*)
         . = ALIGN(4);
@@ -92,6 +94,7 @@ SECTIONS {
         _esample_bss = .;
     } > SAMPLE
     ASSERT(_stack_top - _ebss >= 8192, "DTCM stack headroom below 8 KiB")
+    ASSERT(Reset_Handler < ORIGIN(FLASH) + 0x1000, "reset outside first 4 KiB")
     ASSERT(__ramfunc_hi_end <= ORIGIN(ITCM) + LENGTH(ITCM), "ITCM overflow")
     ASSERT(_esession_bss <= 0x80600000, "session overlaps app pool")
     ASSERT(_esdram_bss <= 0x80900000, "app overlaps project pool")
