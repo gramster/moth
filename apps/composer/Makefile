@@ -1,5 +1,11 @@
 LIBPLAY_DIR ?= ../../sdk
 ROOT := ../..
+# The composer image and linker script still target the MK66. Keep the M7
+# keypad probes separate until the full RT/Play+ runtime and image layout land.
+BOARD ?= k66
+ifneq ($(BOARD),k66)
+$(error apps/composer supports BOARD=k66 only; use apps/port_probe for RT/Play+ bring-up)
+endif
 # The app's own source folders (see README.md in this directory).  Headers
 # are included by bare name, so every folder is on the include path.
 COMPOSER_DIRS := core frame pages control patch
