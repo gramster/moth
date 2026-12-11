@@ -182,14 +182,15 @@ parallel.  Give every bug it finds a unit test that fails before the fix.
 
 ## Play hardware targets
 
-The current board image runs on the original **K66 Play**. Work to support the
+The installable board image runs on the original **K66 Play**. Work to support the
 original **RT Play** and **Play+** is tracked in
 [the Play-family port plan](docs/PLAY_FAMILY_PORT.md). The three image origins,
 RAM maps, startup paths and firmware update contracts differ, so the current
 K66 `.ppf` must not be used as an RT or Play+ image. The SDK now identifies all
-three boards. Moth produces RT and Play+ development ELFs, and PlayEmu boots
-them with a generated SD project. These are not installable hardware images;
-physical wiring, USB, audio, and recovery still need validation. With PlayEmu
+three boards. Moth produces RT and Play+ development ELFs and offline update
+packages, and PlayEmu boots the ELFs with a generated SD project. These images
+are not cleared for installation; physical wiring, USB, audio, bootloader
+acceptance, and recovery still need validation. With PlayEmu
 QEMU built alongside this repository and a complete Arm GNU toolchain, run:
 
 ```
@@ -203,8 +204,9 @@ installation; bootloader acceptance and recovery still require validation.
 
 The optional integration targets use Moth's production serializer to make a
 synthetic project under ignored `build/`, then boot that card in PlayEmu. They
-check project loading, Shift press/release, a knob, the main encoder, display
-swaps, and recorded stereo PCM after pressing Play. The generated project has
+check project loading, USB MIDI CC input and transport/clock output, Shift
+press/release, a knob, the main encoder, display swaps, and recorded stereo PCM
+after pressing Play. The generated project has
 a four-note wavetable phrase on track 1 for manual listening. The tests do not require
 the host simulator or Polyend's factory SD content.
 

@@ -4,6 +4,8 @@ import argparse
 import array
 import json
 import os
+import socket
+import struct
 import subprocess
 import time
 import wave
@@ -24,23 +26,42 @@ def main():
                                  r"^([0-9a-f]+) 00000028 B g_status$")
     playing_addr = symbol_address(args.nm, args.elf.resolve(),
                                   r"^([0-9a-f]+) 00000004 B g_playing$")
+    usb_configured_addr = symbol_address(args.nm, args.elf.resolve(),
+                                         r"^([0-9a-f]+) 00000001 b configured$")
+    track_volume_addr = symbol_address(args.nm, args.elf.resolve(),
+                                       r"^([0-9a-f]+) 00000040 B g_u1_trk_base_vol$")
     log = args.image.with_suffix(".integration.log").resolve()
     recording = args.image.with_suffix(".integration.wav").resolve()
+    socket_path = args.image.with_suffix(".integration.sock").resolve()
+    socket_path.unlink(missing_ok=True)
     recording.unlink(missing_ok=True)
     command = [str(args.qemu.resolve()), "-M", "play-k66,audiodev=play",
                "-audiodev", f"wav,id=play,path={recording}",
-               "-display", "none", "-serial", "none", "-monitor", "none",
+               "-display", "none", "-monitor", "none",
+               "-chardev", f"socket,id=midi,path={socket_path},server=on,wait=off",
+               "-serial", "null", "-serial", "chardev:midi",
                "-qmp", "stdio", "-kernel", str(args.image.resolve()),
                "-drive", f"if=sd,format=raw,file={args.sd_card.resolve()},snapshot=on",
                "-d", "unimp", "-D", str(log)]
     proc = subprocess.Popen(command, stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                             text=True, env=os.environ.copy())
+    midi_socket = None
     try:
         greeting = proc.stdout.readline()
         if not greeting or "QMP" not in json.loads(greeting):
             raise RuntimeError("QEMU QMP greeting missing")
         reply(proc, {"execute": "qmp_capabilities"})
+        midi_socket = socket.socket(socket.AF_UNIX)
+        connect_deadline = time.monotonic() + 5.0
+        while True:
+            try:
+                midi_socket.connect(str(socket_path))
+                break
+            except (FileNotFoundError, ConnectionRefusedError):
+                if time.monotonic() >= connect_deadline:
+                    raise
+                time.sleep(0.05)
         deadline = time.monotonic() + 20.0
         status = b""
         while time.monotonic() < deadline:
@@ -50,6 +71,27 @@ def main():
             time.sleep(0.1)
         else:
             raise RuntimeError(f"K66 project status {status!r}")
+        usb_deadline = time.monotonic() + 10.0
+        while not memory(proc, usb_configured_addr, 1)[0]:
+            if time.monotonic() >= usb_deadline:
+                raise RuntimeError("K66 USB MIDI did not enumerate")
+            time.sleep(.1)
+        midi_socket.sendall(bytes.fromhex("0b b0 07 00"))
+        cc_deadline = time.monotonic() + 8.0
+        while True:
+            volume_zero = struct.unpack("<f", memory(proc, track_volume_addr, 4))[0]
+            if volume_zero == 0.0 or time.monotonic() >= cc_deadline:
+                break
+            time.sleep(.1)
+        midi_socket.sendall(bytes.fromhex("0b b0 07 7f"))
+        cc_deadline = time.monotonic() + 4.0
+        while True:
+            volume_full = struct.unpack("<f", memory(proc, track_volume_addr, 4))[0]
+            if volume_full == 1.0 or time.monotonic() >= cc_deadline:
+                break
+            time.sleep(.1)
+        if volume_zero != 0.0 or volume_full != 1.0:
+            raise RuntimeError(f"K66 USB CC7 volume {volume_zero} -> {volume_full}")
         pointer(proc, 340, 410)
         for down in (True, False):
             reply(proc, {"execute": "input-send-event", "arguments": {"events": [
@@ -59,9 +101,23 @@ def main():
         time.sleep(4)
         if int.from_bytes(memory(proc, playing_addr, 4), "little") != 1:
             raise RuntimeError("K66 Play key did not start transport")
+        midi_socket.settimeout(.2)
+        packets = bytearray()
+        midi_deadline = time.monotonic() + 2.0
+        while time.monotonic() < midi_deadline:
+            try:
+                packets.extend(midi_socket.recv(4096))
+            except socket.timeout:
+                pass
+        if bytes.fromhex("0f fa 00 00") not in packets or \
+                bytes.fromhex("0f f8 00 00") not in packets:
+            raise RuntimeError("K66 USB transport/clock output missing")
     finally:
+        if midi_socket is not None:
+            midi_socket.close()
         proc.terminate()
         proc.communicate(timeout=3)
+        socket_path.unlink(missing_ok=True)
     output = log.read_text(errors="replace")
     if output.count("display swap") < 2 or output.count("DMA1 half interrupt") < 2:
         raise RuntimeError(f"K66 missing display/audio activity; {log}")
@@ -71,7 +127,7 @@ def main():
         if (wav.getnchannels(), wav.getsampwidth(), wav.getframerate()) != \
                 (2, 2, 44100) or max(map(abs, pcm), default=0) < 1000:
             raise RuntimeError("K66 loaded project produced no audible PCM")
-    print("play-k66: project, display and audible PCM passed")
+    print("play-k66: project, USB MIDI, display and audible PCM passed")
 
 
 if __name__ == "__main__":
