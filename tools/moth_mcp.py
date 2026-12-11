@@ -82,10 +82,10 @@ def _tool_overview(_args: dict[str, Any]) -> str:
 
 
 def _tool_memory_map(_args: dict[str, Any]) -> str:
-    ld_path = ROOT / "apps" / "composer" / "app.ld"
+    ld_path = ROOT / "sdk" / "libplay" / "boards" / "k66" / "moth_app.ld"
     if not ld_path.is_file():
         raise FileNotFoundError(f"missing linker script: {ld_path}")
-    lines = ["Linker MEMORY regions (apps/composer/app.ld):"]
+    lines = ["Linker MEMORY regions (sdk/libplay/boards/k66/moth_app.ld):"]
     in_mem = False
     for raw in ld_path.read_text().splitlines():
         s = raw.strip()
@@ -527,7 +527,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "moth_memory_map",
-        "description": "Show Flash, SRAM, .ramfunc, and SDRAM memory map from apps/composer/app.ld and composer.map (if built).",
+        "description": "Show Flash, SRAM, .ramfunc, and SDRAM memory map from the SDK K66 linker script and composer.map (if built).",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
         "handler": _tool_memory_map,
     },

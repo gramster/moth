@@ -160,7 +160,7 @@ static int ramfunc_hi_copy(void)
 static uint32_t g_boot_order_error;
 
 #ifndef SIM_BUILD
-/* app.ld gives the sequencer and sample state two NOLOAD windows.  libplay's
+/* The SDK linker script gives sequencer and sample state two NOLOAD windows. libplay's
  * startup clear covers .sdram_bss only, so without this the project window
  * and the 12 MB sample pool start as whatever SDRAM held at power-up:
  * lane cells, page grants, the undo slots and the sample bank were read

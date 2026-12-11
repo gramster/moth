@@ -38,7 +38,7 @@ check: all
 .PHONY: check
 
 # Candidate full Moth pool layout and production-style M7 startup.
-IMX_APP_LINKER := $(ROOT)/apps/composer/app_imx.ld
+IMX_APP_LINKER := $(SDK)/libplay/boards/imx/app.ld
 MEMORY_SOURCES := $(SDK)/libplay/boards/imx/startup_app.S memory.c \
                   $(SDK)/libplay/boards/imx/hal_clock_imx.c \
                   $(SDK)/libplay/boards/imx/hal_semc_imx.c

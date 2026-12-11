@@ -58,9 +58,8 @@ FONT_SRC := $(if $(filter 1,$(UI_FONT_COMPRESSED)),\
               $(ROOT)/ui/fonts_compressed.c $(ROOT)/ui/puff.c,\
               $(ROOT)/ui/fonts_data.c)
 
-# The composer uses the SRAM_L .ramfunc window; this is an app link script, not an
-# SDK edit (the SDK script stays the default for every other app).
-LP_LD_APP := -T$(ROOT)/apps/composer/app.ld
+# The SDK owns the board memory layout and the executable SRAM windows.
+LP_LD_APP := -T$(LIBPLAY_DIR)/libplay/boards/k66/moth_app.ld
 
 ENGINE_ENGINE_SRC := $(wildcard $(ROOT)/engine/engines/*.c)
 

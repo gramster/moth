@@ -64,7 +64,7 @@ SECTIONS
         *(.doom_video*)
         *(.sdram_bss*)
         *(.sample_bss*)
-        /* The app maps these to SDRAM (apps/composer/app.ld); the twin has
+        /* The SDK K66 app layout maps these to SDRAM; the twin has
          * to place them the same way or engine/ram.h's 512 KiB lane/project
          * stores overflow the 256 KiB RAM region. */
         *(.project_bss)

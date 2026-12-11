@@ -30,7 +30,7 @@
 #define COMPOSER_ABI_TERM(v, weight) \
     ((uint32_t)((uint64_t)(v) * (uint64_t)(weight) & 0xFFFFFFFFu))
 
-/* The stamp is emitted (used) and kept by app.ld's KEEP(*(.abi_stamp)).
+/* The stamp is emitted (used) and kept by the SDK linker script's KEEP(*(.abi_stamp)).
  * A stale object and a fresh one disagree on the value, never on the name. */
 #define COMPOSER_ABI_STAMP(sym, expr) \
     __attribute__((used, section(".abi_stamp"))) \
