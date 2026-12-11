@@ -170,9 +170,11 @@ $(B)/test_settings_pages: tests/test_settings_pages.c apps/composer/pages/ui_set
 	@mkdir -p $(B)
 	$(HOSTCC) $(HOST_CFLAGS) -I. $(COMPOSER_INC) -Isdk/libplay/include $(filter %.c,$^) -lm -o $@
 
-$(B)/test_fw_update: tests/fw_update_test.c apps/composer/core/fw_update.c apps/composer/core/fw_update.h
+$(B)/test_fw_update: tests/fw_update_test.c sdk/libplay/src/fw_image_k66.c \
+                     apps/composer/core/fw_update.h sdk/libplay/include/fw_image_k66.h
 	@mkdir -p $(B)
-	$(HOSTCC) $(HOST_CFLAGS) -DFW_UPDATE_PURE_ONLY -I. $(filter %.c,$^) -o $@
+	$(HOSTCC) $(filter-out -fsingle-precision-constant,$(HOST_CFLAGS)) \
+	    -I. -Isdk/libplay/include $(filter %.c,$^) -o $@
 
 # The six right-hand buttons through the real frame dispatcher (button_event
 # in app_input.c).  The app's board globals are supplied by the test.

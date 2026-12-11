@@ -1,5 +1,5 @@
-/* Host unit tests for apps/composer/core/fw_update.c (Intel HEX .ppf parser
- * and MK66 bootloader contract validator). */
+/* Host unit tests for moth-sdk's Intel HEX .ppf parser and MK66 image
+ * contract validator. */
 
 #include "apps/composer/core/fw_update.h"
 
@@ -119,7 +119,7 @@ int main(void)
     build_synthetic_ppf(tmp, 0x20030000u, 0x1D1u, 0xDEu, 1, 1, 0, 0u, 1);
     err = parse_file_chunked(tmp, 37u, &info);
     CHECK(err == FW_OK, "synthetic moth passes");
-    CHECK(info.kind == FW_KIND_MOTH, "synthetic moth detected as MOTH");
+    CHECK(info.kind == FW_KIND_LIBPLAY, "synthetic SDK image has libplay ID");
     CHECK(info.app_id != 0u, "synthetic moth has app_id");
     CHECK(info.has_rt1062 == 0u, "synthetic moth has no rt1062");
 
@@ -127,13 +127,19 @@ int main(void)
     build_synthetic_ppf(tmp, 0x20030000u, 0x1D1u, 0xDEu, 0, 1, 0, 0x60020000u, 1);
     err = parse_file_chunked(tmp, 512u, &info);
     CHECK(err == FW_OK, "synthetic official universal passes");
-    CHECK(info.kind == FW_KIND_OFFICIAL, "synthetic official detected as OFFICIAL");
+    CHECK(info.kind == FW_KIND_UNSTAMPED, "synthetic official has no libplay ID");
     CHECK(info.has_rt1062 == 1u, "synthetic official flags rt1062");
 
     /* 3. Bootloader protection: 0x000B1000 must be refused! */
     build_synthetic_ppf(tmp, 0x20030000u, 0x1D1u, 0xDEu, 1, 1, 0, 0x000B1000u, 1);
     err = parse_file_chunked(tmp, 512u, &info);
     CHECK(err == FW_ERR_BAD_ADDR, "0x000B1000 bootloader boundary refused");
+
+    /* A record straddling 0xFFFFFFFF must not wrap into sector zero. */
+    build_synthetic_ppf(tmp, 0x20030000u, 0x1D1u, 0xDEu, 1, 1, 0,
+                        0xFFFFFFFEu, 1);
+    err = parse_file_chunked(tmp, 512u, &info);
+    CHECK(err == FW_ERR_BAD_ADDR, "32-bit HEX address wrap refused");
 
     /* 4. Play+-only PPF (only 0x60020000, no MK66 region) refused! */
     build_synthetic_ppf(tmp, 0x20030000u, 0x1D1u, 0xDEu, 0, 1, 0, 0x60020000u, 0);
@@ -167,17 +173,17 @@ int main(void)
 
     /* 10. Real Moth .ppf in repo (if built). */
     {
-        const char *moth_ppf = "apps/composer/build/moth-v0.3.7_p0_0xb1000.ppf";
+        const char *moth_ppf = "apps/composer/build/moth_p0_0xb1000.ppf";
         FILE *probe = fopen(moth_ppf, "rb");
         if (probe) {
             fclose(probe);
             err = parse_file_chunked(moth_ppf, 512u, &info);
-            CHECK(err == FW_OK, "real Moth v0.3.7 PPF passes");
-            CHECK(info.kind == FW_KIND_MOTH, "real Moth PPF detected as MOTH");
+            CHECK(err == FW_OK, "built Moth PPF passes");
+            CHECK(info.kind == FW_KIND_LIBPLAY, "real Moth PPF has libplay ID");
             CHECK(info.app_id != 0u, "real Moth PPF has valid app_id");
             CHECK(info.sp == 0x20030000u, "real Moth PPF SP=0x20030000");
             CHECK(info.reset_vec == 0x1D1u, "real Moth PPF RV=0x1D1");
-            printf("  real Moth PPF: kind=MOTH app_id=0x%08X bytes=%u\n",
+            printf("  built Moth PPF: kind=LIBPLAY app_id=0x%08X bytes=%u\n",
                    (unsigned)info.app_id, (unsigned)info.mk66_bytes);
         }
     }
@@ -191,8 +197,8 @@ int main(void)
             fclose(probe);
             err = parse_file_chunked(off_ppf, 512u, &info);
             CHECK(err == FW_OK, "real Official Play v1.6.0 PPF passes");
-            CHECK(info.kind == FW_KIND_OFFICIAL,
-                  "real Official Play PPF detected as OFFICIAL");
+            CHECK(info.kind == FW_KIND_UNSTAMPED,
+                  "real Official Play PPF has no libplay ID");
             CHECK(info.has_rt1062 == 1u,
                   "real Official Play PPF flags universal rt1062 region");
             CHECK(info.mk66_bytes == 722588u,

@@ -967,11 +967,11 @@ UI_SIZE static int u4_settings_fw_stage(void *user, const char *path,
     }
     if (summary && sum_cap > 0u) {
         uint32_t kb = (info.mk66_bytes + 512u) / 1024u;
-        if (info.kind == FW_KIND_MOTH) {
-            ui_snprintf(summary, sum_cap, "MOTH  ID %08X  %u KB",
+        if (info.kind == FW_KIND_LIBPLAY) {
+            ui_snprintf(summary, sum_cap, "LIBPLAY  ID %08X  %u KB",
                         (unsigned)info.app_id, (unsigned)kb);
         } else {
-            ui_snprintf(summary, sum_cap, "OFFICIAL PLAY  %u KB",
+            ui_snprintf(summary, sum_cap, "PLAY IMAGE  %u KB",
                         (unsigned)kb);
         }
     }
