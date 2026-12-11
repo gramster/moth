@@ -10,6 +10,9 @@
 
 #include "dsp.h"
 #include "ram.h"
+#ifdef ENGINE_PROFILE
+#include "hal_cpu.h"
+#endif
 
 
 /* Fade time for a stolen or killed voice: 1.5 ms at any sample rate. */
@@ -90,7 +93,7 @@ int engine_param_is_internal(const engine_param_info_t *pi)
 
 #ifdef ENGINE_PROFILE            /* board SOAK builds only: phase timing of an engine switch */
 volatile uint32_t g_eng_prof[4];
-#define PROF_NOW() (*(volatile uint32_t *)0xE0001004u)
+#define PROF_NOW() hal_cpu_cycles()
 #else
 #define PROF_NOW() 0u
 #endif
