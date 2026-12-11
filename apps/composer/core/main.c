@@ -20,11 +20,8 @@
 #include "mod_audio.h"
 #include "engine/engines/fm.h"
 #include "autom_apply.h"
-#if defined(LIBPLAY_BOARD_RT) || defined(LIBPLAY_BOARD_PLUS)
-#include "hal_time_imx.h"
 uint32_t g_core_cycles_per_us;
 uint32_t g_audio_period_cycles;
-#endif
 
 #ifdef SIM_BUILD
 #include "sim_harness.h"
@@ -39,13 +36,10 @@ int hal_display_recover(void) { return 0; }
 
 static int cpu_meters_init(void)
 {
-#if defined(LIBPLAY_BOARD_RT) || defined(LIBPLAY_BOARD_PLUS)
-    hal_time_imx_init();
-    g_core_cycles_per_us = hal_time_imx_calibrate_cycles_per_us();
+    g_core_cycles_per_us = hal_cpu_cycles_per_us();
     if (g_core_cycles_per_us == 0u) return -1;
     g_audio_period_cycles = (uint32_t)((128ull *
         g_core_cycles_per_us * 1000000ull) / 44100ull);
-#endif
     hal_cpu_cycle_counter_start();
     hal_cpu_fp_lazy_enable();
     return 0;
@@ -345,11 +339,7 @@ static volatile int g_overload;
  * drains within a few notes instead of starving PendSV and the main loop. */
 /* The policy and its thresholds live in rt/cpu_guard.h so the host test can
  * drive every branch; this file only feeds it cycles and applies the budget. */
-#if defined(LIBPLAY_BOARD_RT) || defined(LIBPLAY_BOARD_PLUS)
 static volatile uint32_t g_budget;
-#else
-static volatile uint32_t g_budget = P1_VOICE_BUDGET;
-#endif
 static cpu_guard_t g_cpu_guard;
 static volatile uint32_t g_cpu_load_pct;   /* telemetry: smoothed load */
 static volatile uint32_t g_cpu_warn_flag;  /* main loop shows the status */
