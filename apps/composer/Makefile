@@ -271,6 +271,27 @@ m7-integration-plus: m7-link-plus $(ROOT)/build/qemu-project.img
 		--sd-card $(ROOT)/build/qemu-project.img
 .PHONY: m7-integration-rt m7-integration-plus
 
+# Compare the rendered final Source page after the same encoder detent on all
+# three targets. Captures and QEMU scratch data stay on the repository volume.
+display-parity-integration:
+	@mkdir -p $(ROOT)/build/ui-parity $(ROOT)/build/qemu-tmp
+	TMPDIR=$(abspath $(ROOT)/build/qemu-tmp) \
+		PLAY_EVE_SNAPSHOT=$(abspath $(ROOT)/build/ui-parity/k66) \
+		PLAY_EVE_SNAPSHOT_LATEST=1 $(MAKE) k66-integration
+	TMPDIR=$(abspath $(ROOT)/build/qemu-tmp) \
+		PLAY_EVE_SNAPSHOT=$(abspath $(ROOT)/build/ui-parity/rt) \
+		PLAY_EVE_SNAPSHOT_LATEST=1 $(MAKE) m7-integration-rt
+	TMPDIR=$(abspath $(ROOT)/build/qemu-tmp) \
+		PLAY_EVE_SNAPSHOT=$(abspath $(ROOT)/build/ui-parity/plus) \
+		PLAY_EVE_SNAPSHOT_LATEST=1 $(MAKE) m7-integration-plus
+	$(PYTHON) $(ROOT)/../playemu/eve_frame.py $(ROOT)/build/ui-parity/k66.latest.peve $(ROOT)/build/ui-parity/k66.ppm
+	$(PYTHON) $(ROOT)/../playemu/eve_frame.py $(ROOT)/build/ui-parity/rt.latest.peve $(ROOT)/build/ui-parity/rt.ppm
+	$(PYTHON) $(ROOT)/../playemu/eve_frame.py $(ROOT)/build/ui-parity/plus.latest.peve $(ROOT)/build/ui-parity/plus.ppm
+	cmp $(ROOT)/build/ui-parity/k66.ppm $(ROOT)/build/ui-parity/rt.ppm
+	cmp $(ROOT)/build/ui-parity/k66.ppm $(ROOT)/build/ui-parity/plus.ppm
+	@echo "Moth display pixels match on K66, RT and Play+"
+.PHONY: display-parity-integration
+
 sample-integration-k66: build/composer.elf $(ROOT)/build/qemu-sample-project.img
 	$(OBJCOPY) -O binary build/composer.elf build/composer.bin
 	$(PYTHON) $(ROOT)/tools/check_sample_integration.py \

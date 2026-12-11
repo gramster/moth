@@ -11,7 +11,7 @@ import time
 import wave
 from pathlib import Path
 
-from check_m7_integration import (check_knobs, check_pads, memory, pointer,
+from check_m7_integration import (check_knobs, check_pads, memory, pointer, wheel,
                                   reply, symbol_address)
 
 
@@ -39,6 +39,8 @@ def main():
                                 r"^([0-9a-f]+) 00000004 B g_track$")
     keypad_status_addr = symbol_address(args.nm, args.elf.resolve(),
                                         r"^([0-9a-f]+) 00000034 b kp$")
+    encoder_addr = symbol_address(args.nm, args.elf.resolve(),
+                                  r"^([0-9a-f]+) 00000004 b count$")
     log = args.image.with_suffix(".integration.log").resolve()
     recording = args.image.with_suffix(".integration.wav").resolve()
     socket_path = args.image.with_suffix(".integration.sock").resolve()
@@ -105,6 +107,15 @@ def main():
         if int.from_bytes(memory(proc, keypad_status_addr + 12, 4), "little") < 8:
             raise RuntimeError("K66 keypad status did not count pad events")
         check_knobs(proc, knob_addr, "play-k66")
+        pointer(proc, 117, 410)
+        before = int.from_bytes(memory(proc, encoder_addr, 4), "little",
+                                signed=True)
+        wheel(proc)
+        time.sleep(0.5)
+        after = int.from_bytes(memory(proc, encoder_addr, 4), "little",
+                               signed=True)
+        if after != before + 1:
+            raise RuntimeError(f"K66 encoder count {before} -> {after}")
         pointer(proc, 340, 410)
         for down in (True, False):
             reply(proc, {"execute": "input-send-event", "arguments": {"events": [

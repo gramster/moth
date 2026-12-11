@@ -21,6 +21,12 @@ application images do not link the K66 flash writer.
 
 All three integration gates now send USB MIDI CC7 to the running app and verify its track volume changes, then press Play and verify USB MIDI Start and Clock output. They press Stop, verify USB MIDI Stop, and confirm that the final half-second of recorded PCM is silent. They turn every panel knob and verify its individual ADC slot changes. They enter MIX from the right keypad, toggle track mute from the left grid, then select tracks from both right-side track columns. This checks the complete app path in QEMU, including enumeration and the SDK transport. It does not establish behavior with a physical USB host, port, or control wiring.
 
+`make -C apps/composer display-parity-integration` additionally turns the
+main encoder on all three boards, captures the final EVE Source page, renders
+each capture with PlayEmu, and compares the pixels. The three pages match
+byte for byte in QEMU. This checks visible application output for the tested
+UI state; other screens and physical panel behavior remain separate checks.
+
 The separate `din-integration-k66`, `din-integration-rt` and `din-integration-plus` gates boot the full Moth app with an emulated UART and a serialized project. They send CC7 over DIN and verify a track level change, then check MIDI Start, Clock, and Stop bytes after panel Play/Stop. This establishes the app-to-SDK UART path in QEMU; physical jack wiring, polarity, and timing remain untested on RT Play and Play+.
 
 The new full-app pad gate exposed a K66 PlayEmu I²C fault: the emulated C1 repeated START bit stayed set across reads, corrupting the TCA8418 CFG readback. PlayEmu now treats repeated START as a self-clearing command. K66 Moth keypad events and all three stock panel input smoke tests pass after the correction. The K66 SDK also now increments its documented keypad event counter, matching the existing M7 backend.
