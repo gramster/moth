@@ -117,6 +117,17 @@ resets; the supplied PPF starts at `0x60020000` and omits the bootloader's
 validation code. A device-specific CRC or signature rule therefore remains
 unresolved.
 
+SDK commit `1262251` also preserves the stock RT PPF's HEX record layout
+when `--stock-play-ppf` is supplied. A stock RT binary round trip reproduces
+the entire stock PPF byte for byte. The revised Moth package at
+`apps/composer/build/lp_m7_rt/PolyendPlay_MothRT.ppf` has SHA-256
+`5ed9d3b4065f2b94e8a69da5f62e00653bf8aba9efee87fe75f6ed3bf712f280`.
+PlayEmu independently extracted its 703,260 linked application bytes and
+54,600 erased padding bytes from the unchanged stock-sized RT window; the
+full project, input, MIDI, display, LED and audio gate passed. This is an
+offline candidate, not a validated hardware update. The original failed
+image had the same filename but a different hash.
+
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
 rear reset button while powering on, and let the device install a firmware

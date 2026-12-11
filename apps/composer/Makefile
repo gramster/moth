@@ -190,7 +190,8 @@ m7-package-integration-rt: m7-package-rt $(ROOT)/build/qemu-project.img
 	@test -n "$(RT_STOCK_PPF)" || { echo "RT_STOCK_PPF is required for the dual-stream integration gate"; exit 1; }
 	@mkdir -p build/lp_m7_rt/package-extract
 	$(PLAYEMU_PPF_EXTRACT) build/lp_m7_rt/PolyendPlay_MothRT.ppf build/lp_m7_rt/package-extract
-	cmp build/lp_m7_rt/composer.bin build/lp_m7_rt/package-extract/play-rt.bin
+	$(PYTHON) $(ROOT)/tools/check_padded_image.py \
+		build/lp_m7_rt/composer.bin build/lp_m7_rt/package-extract/play-rt.bin
 	$(PYTHON) $(ROOT)/tools/check_m7_integration.py \
 		--qemu $(PLAYEMU_QEMU) --nm $(CROSS)nm --machine play-rt \
 		--elf build/lp_m7_rt/composer.elf \
