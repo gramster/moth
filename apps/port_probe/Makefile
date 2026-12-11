@@ -58,5 +58,5 @@ memory-probes: build/memory/probe-rt.bin build/memory/probe-plus.bin
 memory-check: memory-probes
 	@test -x $(PLAYEMU_QEMU) || { echo "Set PLAYEMU_QEMU to a built PlayEmu QEMU" >&2; exit 2; }
 	python3 $(SDK)/tools/check_board_probes.py --qemu $(PLAYEMU_QEMU) \
-		--images build/memory --extra 127
+		--images build/memory --extra 255
 .PHONY: memory-check

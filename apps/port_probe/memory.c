@@ -32,6 +32,32 @@ void board_memory_init(void)
 }
 void hal_init(void) { marker[9] = 0x48414c21u; }
 
+static int banks_are_distinct(void)
+{
+    static const uint32_t offset[] = { 0u, 4u * MIB, 8u * MIB,
+                                       16u * MIB - 4u };
+    volatile uint32_t *loc[8];
+    uint32_t saved[8];
+    for (unsigned side = 0; side < 2u; ++side) {
+        for (unsigned i = 0; i < 4u; ++i) {
+            unsigned n = side * 4u + i;
+            loc[n] = (volatile uint32_t *)(uintptr_t)
+                     (0x80000000u + side * 16u * MIB + offset[i]);
+            saved[n] = *loc[n];
+        }
+    }
+    for (unsigned i = 0; i < 8u; ++i)
+        *loc[i] = 0xa5c30000u ^ (0x01010101u * (i + 1u));
+    __asm volatile ("dsb" ::: "memory");
+    int distinct = 1;
+    for (unsigned i = 0; i < 8u; ++i)
+        if (*loc[i] != (0xa5c30000u ^ (0x01010101u * (i + 1u))))
+            distinct = 0;
+    for (unsigned i = 0; i < 8u; ++i) *loc[i] = saved[i];
+    __asm volatile ("dsb" ::: "memory");
+    return distinct;
+}
+
 int main(void)
 {
     marker[0] = 0x4d4f5448u;
@@ -64,6 +90,7 @@ int main(void)
     if (session[0] == 1u && sample[12u * MIB - 1u] == 2u) result |= 32u;
     if (marker[8] == 0x53454d43u && marker[9] == 0x48414c21u)
         result |= 64u;
+    if (banks_are_distinct()) result |= 128u;
     marker[4] = result;
     for (;;) { }
 }
