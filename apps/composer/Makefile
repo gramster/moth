@@ -180,6 +180,7 @@ m7-package-rt: m7-link-rt
 	$(OBJCOPY) -O binary build/lp_m7_rt/composer.elf build/lp_m7_rt/composer.bin
 	$(PYTHON) $(LIBPLAY_DIR)/tools/make_m7_image.py --board rt \
 		--elf build/lp_m7_rt/composer.elf --input build/lp_m7_rt/composer.bin \
+		$(if $(RT_STOCK_PPF),--stock-play-ppf "$(RT_STOCK_PPF)") \
 		--output build/lp_m7_rt/moth-rt-offline.ppf
 m7-package-plus: m7-link-plus
 	$(OBJCOPY) -O binary build/lp_m7_plus/composer.elf build/lp_m7_plus/composer.bin

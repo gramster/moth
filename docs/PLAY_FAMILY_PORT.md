@@ -33,6 +33,15 @@ The RT1062 has 512 KiB of configurable FlexRAM shared by ITCM, DTCM and OCRAM, p
 
 `make -C apps/composer m7-package-rt m7-package-plus` generates offline Intel HEX candidates using the SDK packager. It rejects an ELF built for the other board even when the reset address falls within both flash windows. The generated files are structurally checked but are not installable images: original Play RT may require a K66 stream in the same update, and neither board's loader acceptance and recovery path has been tested with Moth.
 
+For original Play RT, pass `RT_STOCK_PPF=/path/to/your/PolyendPlay_v1.6.0.ppf`
+to `m7-package-rt` to preserve the user's stock K66 stream byte for byte and
+append Moth's RT stream. The SDK checks both source streams, their checksums,
+ranges, vectors and K66 flash configuration before writing the offline file.
+Without this variable it still emits a single RT stream for inspection. No
+Polyend firmware content is committed or bundled. A structurally valid
+two-stream file does not prove bootloader acceptance or safe recovery, so it
+remains an offline candidate.
+
 ## Current contracts
 
 | Target | CPU | Stock application origin | External RAM evidence |
