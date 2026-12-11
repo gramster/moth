@@ -35,6 +35,8 @@ APP_CFLAGS := -O3 -DENGINE_MAX_VOICES=48 -DENGINE_TABLES_SRAM=1 \
               -fno-tree-loop-distribute-patterns \
               -fsingle-precision-constant -Wdouble-promotion -Werror \
               $(P2_DEFINES)
+# SOAK telemetry reads g_eng_prof, which engine.c defines only with profiling.
+APP_CFLAGS += $(if $(filter -DSOAK=1,$(P2_DEFINES)),-DENGINE_PROFILE,)
 
 # Header dependency tracking for every app object (image and sim).  The SDK
 # rules (sdk/libplay/app.mk, sdk/sim/sim.mk) compile without -MMD and never

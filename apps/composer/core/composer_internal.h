@@ -413,9 +413,10 @@ extern volatile uint32_t g_fxa_dirty;
 extern volatile float g_fxt_val[16][2];  /* track compressor automation */
 extern volatile uint32_t g_fxt_dirty;
 #if SOAK
+#include "hal_diagnostics.h"
 /* Load/save progress marker in the libplay fault record (word 11), reported by
  * the stall detector after a hang: see usb_syslog.c. */
-#define SOAK_STAGE(n) (*(volatile uint32_t *)(0x1FFF7FF0u + 44u) = (uint32_t)(n))
+#define SOAK_STAGE(n) hal_diag_stage_set((uint32_t)(n))
 extern volatile uint32_t g_soak_st_cyc;
 extern volatile uint32_t g_ph_worst[8];
 extern volatile uint32_t g_eng_prof[4];

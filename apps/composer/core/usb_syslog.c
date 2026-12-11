@@ -6,7 +6,7 @@
 
 #include <string.h>
 #if SOAK
-#include "mk66_regs.h"
+#include "hal_diagnostics.h"
 #include "seq/persist.h"
 #include "dsp_comb2.h"
 #include "mod_audio.h"
@@ -119,7 +119,7 @@ static volatile uint8_t s_soak_kh[15], s_soak_kt[15];
 static volatile int16_t s_soak_enc;
 static uint16_t s_soak_srs;
 static uint32_t s_soak_stk_min = 0xFFFFFFFFu;
-/* The previous run's fault record (libplay BOOT_RECORD 0x1FFF7FF0: CFSR,
+/* The previous run's SDK fault record (CFSR,
  * HFSR, PC, LR, xPSR at words 1..5), read before anything can overwrite it
  * and cleared so the next boot reports only a new fault. */
 static uint32_t s_soak_br[12];
@@ -144,19 +144,7 @@ __attribute__((naked, noreturn)) static void soak_fault(void)
 
 __attribute__((noreturn)) void soak_fault_c(uint32_t *frame)
 {
-    volatile uint32_t *br = (volatile uint32_t *)0x1FFF7FF0u;
-
-    br[1] = SystemControl->SCB_CFSR;
-    br[2] = SystemControl->SCB_HFSR;
-    br[3] = frame[6];
-    br[4] = frame[5];
-    br[5] = frame[7];
-    br[8] = SystemControl->SCB_BFAR;
-    br[9] = SystemControl->SCB_MMFAR;
-    br[10] = (uint32_t)frame;
-    br[7] = SOAK_FAULT_MARK;
-    SystemControl->SCB_AIRCR = 0x05FA0004u;
-    for (;;) { }
+    hal_diag_fault_reset(frame, SOAK_FAULT_MARK);
 }
 
 /* SOAK stall detector: the main loop bumps g_soak_hb every pass.  SysTick
@@ -185,7 +173,7 @@ void soak_tick_c(uint32_t *frame)
 {
     static uint32_t last_hb, last_ms, last_stage;
     uint32_t now = hal_millis(), hb = s_soak_hb;
-    uint32_t stg = *(volatile uint32_t *)(0x1FFF7FF0u + 44u);
+    uint32_t stg = hal_diag_stage_get();
 
     /* Armed only once the main loop is demonstrably running (a slow boot must
      * never look like a stall: the first soak14 build reset-looped on that). */
@@ -205,47 +193,7 @@ void soak_tick_c(uint32_t *frame)
         last_ms = now;
     }
     if ((uint32_t)(now - last_ms) <= soak_stage_limit_ms(stg)) return;
-    {
-        volatile uint32_t *br = (volatile uint32_t *)0x1FFF7FF0u;
-
-        br[1] = 0x57A11u;
-        br[2] = hb;
-        br[3] = frame[6];
-        br[4] = frame[5];
-        br[5] = frame[7];
-        br[8] = 0u;
-        br[9] = 0u;
-        br[10] = (uint32_t)frame;
-        br[7] = SOAK_FAULT_MARK;
-        SystemControl->SCB_AIRCR = 0x05FA0004u;
-        for (;;) { }
-    }
-}
-
-/* Hardware watchdog: 20 s on the 1 kHz LPO (STCTRLH CLKSRC=1; 0 would be the
- * bus clock, a sub-millisecond timeout).  It is armed only 5 s after boot, so
- * a slow boot can never loop, and the main loop refreshes it every pass.  It
- * does not depend on the CPU running, so it also catches a bus or driver hang;
- * a watchdog reset keeps RAM, so the load-stage word survives it. */
-static uint8_t s_soak_wd_armed;
-static void soak_wdog_service(uint32_t now_ms)
-{
-    uint32_t pm;
-
-    if (!s_soak_wd_armed && now_ms < 5000u) return;
-    __asm volatile ("mrs %0, primask\n cpsid i" : "=r"(pm) :: "memory");
-    if (!s_soak_wd_armed) {
-        s_soak_wd_armed = 1u;
-        WDOG->WDOG_UNLOCK = 0xC520u;
-        WDOG->WDOG_UNLOCK = 0xD928u;
-        WDOG->WDOG_STCTRLH = 0x0113u;     /* WDOGEN, CLKSRC=LPO, ALLOWUPDATE */
-        WDOG->WDOG_TOVALH = 0u;
-        WDOG->WDOG_TOVALL = 20000u;
-        WDOG->WDOG_PRESC = 0u;
-    }
-    WDOG->WDOG_REFRESH = 0xA602u;
-    WDOG->WDOG_REFRESH = 0xB480u;
-    __asm volatile ("msr primask, %0" :: "r"(pm) : "memory");
+    hal_diag_stall_reset(frame, hb, SOAK_FAULT_MARK);
 }
 
 /* Paint the unused stack below the current SP (minus a margin), so the
@@ -255,15 +203,7 @@ void soak_init(void)
     uint32_t sp, pm, *w;
 
     {
-        volatile uint32_t *br = (volatile uint32_t *)0x1FFF7FF0u;
-        int i;
-
-        s_soak_br[11] = br[11];      /* load stage, survives a watchdog reset */
-        if (br[7] == SOAK_FAULT_MARK) {
-            for (i = 1; i < 12; i++) s_soak_br[i] = br[i];
-            s_soak_br[0] = 1u;
-        }
-        for (i = 1; i < 12; i++) br[i] = 0u;
+        hal_diag_take_fault_record(s_soak_br, SOAK_FAULT_MARK);
         soak_tick_orig = hal_get_exception_handler(HAL_EXC_SYSTICK);
         if (soak_tick_orig)
             (void)hal_set_exception_handler(HAL_EXC_SYSTICK, soak_tick);
@@ -272,7 +212,7 @@ void soak_init(void)
         (void)hal_set_exception_handler(HAL_EXC_BUSFAULT, soak_fault);
         (void)hal_set_exception_handler(HAL_EXC_USAGEFAULT, soak_fault);
     }
-    s_soak_srs = (uint16_t)(((uint16_t)RCM->RCM_SRS1 << 8) | RCM->RCM_SRS0);
+    s_soak_srs = hal_diag_reset_status();
     /* Interrupts off: an ISR frame below SP must not be painted over. */
     __asm__ volatile ("mrs %0, primask\n cpsid i" : "=r"(pm) :: "memory");
     __asm__ volatile ("mov %0, sp" : "=r"(sp));
@@ -1108,7 +1048,6 @@ void usb_syslog_poll(uint32_t now_ms)
         s_bulk_init = 1u;
     }
     s_soak_hb++;
-    (void)soak_wdog_service;     /* hardware watchdog removed: it boot-looped the board */
     soak_drain_inject();
     soak_bulk_drain();
 #endif
