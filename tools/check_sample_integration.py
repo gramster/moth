@@ -30,6 +30,8 @@ def main():
                                   r"^([0-9a-f]+) 00000001 B g_sample_restore_pending$")
     track_addr = symbol_address(args.nm, args.elf,
                                 r"^([0-9a-f]+) 00000004 d g_sample_restore_track$")
+    resume_addr = symbol_address(args.nm, args.elf,
+                                 r"^([0-9a-f]+) 00000001 b s_resume_valid$")
     playing_addr = symbol_address(args.nm, args.elf,
                                   r"^([0-9a-f]+) 00000004 B g_playing$")
     recording = args.image.with_suffix(".sample.wav").resolve()
@@ -66,6 +68,8 @@ def main():
             raise RuntimeError(f"{args.machine}: sample restore failed: "
                                f"status={status!r}, pool_count={count}, "
                                f"pending={pending}, track={track}")
+        if memory(proc, resume_addr, 1) != b"\x01":
+            raise RuntimeError(f"{args.machine}: SD resume record was not committed")
         pointer(proc, 340, 410)
         for down in (True, False):
             reply(proc, {"execute": "input-send-event", "arguments": {"events": [

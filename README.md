@@ -220,9 +220,9 @@ the host simulator or Polyend's factory SD content.
 
 The three sample integration targets build a separate card with a generated
 44.1 kHz PCM16 `SAMPLES/TONE.WAV` and a serialized sample-track project. They
-check that Moth restores one sample into its pool after boot and records
-audible stereo output after Play. The card and recordings stay under ignored
-`build/`.
+check that Moth commits its resume record, restores one sample into its pool
+after boot, and records audible stereo output after Play. The card and
+recordings stay under ignored `build/`.
 
 The DIN integration targets boot the full app with a virtual UART. They send
 CC7 into Moth and check the track level, then press Play and Stop and check
