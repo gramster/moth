@@ -200,6 +200,9 @@ make -C apps/composer k66-integration
 make -C apps/composer sample-integration-k66
 make -C apps/composer sample-integration-rt
 make -C apps/composer sample-integration-plus
+make -C apps/composer din-integration-k66
+make -C apps/composer din-integration-rt
+make -C apps/composer din-integration-plus
 ```
 
 For offline M7 update-format inspection, run `make -C apps/composer m7-package-rt m7-package-plus`. These files are not cleared for hardware
@@ -220,6 +223,10 @@ The three sample integration targets build a separate card with a generated
 check that Moth restores one sample into its pool after boot and records
 audible stereo output after Play. The card and recordings stay under ignored
 `build/`.
+
+The DIN integration targets boot the full app with a virtual UART. They send
+CC7 into Moth and check the track level, then press Play and Stop and check
+the outgoing MIDI Start, Clock, and Stop bytes on each board.
 
 ## Layout
 
