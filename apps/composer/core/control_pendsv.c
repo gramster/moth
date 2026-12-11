@@ -464,7 +464,7 @@ void control_pendsv(void)
             break;
         }
         processed++;
-        if ((DWT_CYCCNT - t0) >= 90000u) break;
+        if ((DWT_CYCCNT - t0) >= 500u * COMPOSER_CYCLES_PER_US) break;
     }
     if (need_la_refresh) {
         uint32_t audio = atomic_load_explicit(&g_la.audio,

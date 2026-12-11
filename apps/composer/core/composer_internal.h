@@ -148,7 +148,15 @@
 #define BTN_MASTER_FX 19    /* View / Master FX */
 #define BTN_SHIFT 18        /* Shift */
 
+#if defined(LIBPLAY_BOARD_RT) || defined(LIBPLAY_BOARD_PLUS)
+extern uint32_t g_core_cycles_per_us;
+extern uint32_t g_audio_period_cycles;
+#define COMPOSER_CYCLES_PER_US g_core_cycles_per_us
+#define AUDIO_PERIOD_CYCLES g_audio_period_cycles
+#else
+#define COMPOSER_CYCLES_PER_US 180u
 #define AUDIO_PERIOD_CYCLES ((uint32_t)((128ull * 180000000ull) / 44100ull))
+#endif
 #define DWT_DEMCR  (*(volatile uint32_t *)0xE000EDFCu)
 #define DWT_CTRL   (*(volatile uint32_t *)0xE0001000u)
 #define DWT_CYCCNT (*(volatile uint32_t *)0xE0001004u)

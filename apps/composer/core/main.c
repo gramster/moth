@@ -20,6 +20,11 @@
 #include "mod_audio.h"
 #include "engine/engines/fm.h"
 #include "autom_apply.h"
+#if defined(LIBPLAY_BOARD_RT) || defined(LIBPLAY_BOARD_PLUS)
+#include "hal_time_imx.h"
+uint32_t g_core_cycles_per_us;
+uint32_t g_audio_period_cycles;
+#endif
 
 #ifdef SIM_BUILD
 #include "sim_harness.h"
@@ -33,12 +38,20 @@ int hal_display_check(void) { return 1; }
 int hal_display_recover(void) { return 0; }
 #endif
 
-static void cpu_meters_init(void)
+static int cpu_meters_init(void)
 {
+#if defined(LIBPLAY_BOARD_RT) || defined(LIBPLAY_BOARD_PLUS)
+    hal_time_imx_init();
+    g_core_cycles_per_us = hal_time_imx_calibrate_cycles_per_us();
+    if (g_core_cycles_per_us == 0u) return -1;
+    g_audio_period_cycles = (uint32_t)((128ull *
+        g_core_cycles_per_us * 1000000ull) / 44100ull);
+#endif
     DWT_DEMCR |= 0x01000000u;   /* TRCENA */
     DWT_CYCCNT = 0;
     DWT_CTRL |= 1u;             /* CYCCNTENA */
     FPCCR |= (1u << 31) | (1u << 30);  /* ASPEN | LSPEN */
+    return 0;
 }
 
 /* ------------------------------------------------------------ SRAM_L --- */
@@ -335,7 +348,11 @@ static volatile int g_overload;
  * drains within a few notes instead of starving PendSV and the main loop. */
 /* The policy and its thresholds live in rt/cpu_guard.h so the host test can
  * drive every branch; this file only feeds it cycles and applies the budget. */
+#if defined(LIBPLAY_BOARD_RT) || defined(LIBPLAY_BOARD_PLUS)
+static volatile uint32_t g_budget;
+#else
 static volatile uint32_t g_budget = P1_VOICE_BUDGET;
+#endif
 static cpu_guard_t g_cpu_guard;
 static volatile uint32_t g_cpu_load_pct;   /* telemetry: smoothed load */
 static volatile uint32_t g_cpu_warn_flag;  /* main loop shows the status */
@@ -1332,7 +1349,11 @@ int main(void)
      * Re-running them here re-locked the PLL, re-attached USB and re-ran
      * the SDRAM init delays for nothing; the stages are only recorded. */
     boot_order_record(BOOT_CLOCK);
-    cpu_meters_init();
+    if (cpu_meters_init() != 0) {
+        hal_debug_stage = 0xE6; /* GPT1/DWT clock measurement failed. */
+        for (;;) { }
+    }
+    g_budget = P1_VOICE_BUDGET;
     boot_order_record(BOOT_SDRAM);
     sdram_pool_zero();
     /* .sdram_bss is NOLOAD and startup zeroes it, so the C initializer on

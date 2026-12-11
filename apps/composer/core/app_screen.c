@@ -158,7 +158,8 @@ UI_SIZE void screen_draw(void)
     uint32_t pc = g_control_count ? g_control_count : 1u;
     uint32_t p_mean = (uint32_t)(((uint64_t)g_control_sum * 100u) / pc /
                                  AUDIO_PERIOD_CYCLES);
-    uint32_t m_mean = g_sec_n ? (g_loop_sum / g_sec_n) / 180u : 0u;
+    uint32_t m_mean = g_sec_n ? (g_loop_sum / g_sec_n) /
+                                COMPOSER_CYCLES_PER_US : 0u;
     int i;
 
     if (!display_ready()) {
@@ -203,7 +204,7 @@ UI_SIZE void screen_draw(void)
     ui_snprintf(l7, sizeof l7, "U%u L%u X%u M%u/%u %s",
              (unsigned)hal_audio_underruns, (unsigned)g_seq_late,
              (unsigned)g_drops, (unsigned)m_mean,
-             (unsigned)(g_loop_max / 180u), g_status);
+             (unsigned)(g_loop_max / COMPOSER_CYCLES_PER_US), g_status);
 
     /* A full page is all libplay v0.3.1 offers; skip it when every line is
      * unchanged.  A per-line update is an SDK request. */

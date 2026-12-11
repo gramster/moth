@@ -902,7 +902,7 @@ UI_SIZE static void u4_settings_factory_reset(void *user)
 static uint32_t u4_settings_loop_max_ms(void *user)
 {
     (void)user;
-    return g_loop_max / 180000u;
+    return g_loop_max / (COMPOSER_CYCLES_PER_US * 1000u);
 }
 
 static const char *u4_settings_loop_op(void *user)
@@ -2169,8 +2169,8 @@ static uint32_t mio_now_us(void)
 
     rem += c - last_cyc;
     last_cyc = c;
-    us += rem / 180u;
-    rem %= 180u;
+    us += rem / COMPOSER_CYCLES_PER_US;
+    rem %= COMPOSER_CYCLES_PER_US;
     return us;
 }
 

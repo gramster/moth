@@ -1068,8 +1068,9 @@ static void soak_line(uint32_t now_ms)
                     "PERF und=%u late=%u drop=%u pv=%u lm=%u cm=%u",
                     (unsigned)hal_audio_underruns, (unsigned)g_seq_late,
                     (unsigned)g_drops, (unsigned)g_pendsv_last_cycles,
-                    (unsigned)(g_loop_max / 180000u),
-                    (unsigned)((uint64_t)g_control_sum / pc / 180000u));
+                    (unsigned)(g_loop_max / (COMPOSER_CYCLES_PER_US * 1000u)),
+                    (unsigned)((uint64_t)g_control_sum / pc /
+                               (COMPOSER_CYCLES_PER_US * 1000u)));
         (void)send_sysex_line(SYSLOG_KIND_LOG, line);
     }
     {
