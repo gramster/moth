@@ -106,6 +106,17 @@ preserves the stock PPF record layout, although FreePlay's RT Play version has
 not been physically tested. These are candidate boot-path explanations, not
 identified causes. See `../play-ce/hal-diagnostic/analysis/play_rt_boot_failure.md`.
 
+SDK commit `7a0352e` now disables the inherited WDOG1, WDOG2 and RTWDOG and
+stops SysTick in the shared M7 startup, before data initialization. The
+original stock RT reset entry calls its watchdog initializer at
+`0x6002e258` before copying data. With the updated SDK, the RT and Play+
+memory probes and both full Moth integration gates pass in PlayEmu. This
+revision has not been flashed to hardware. The stock RT application passes
+the selected filename to the bootloader through `/Firmware/_fwinfo` and
+resets; the supplied PPF starts at `0x60020000` and omits the bootloader's
+validation code. A device-specific CRC or signature rule therefore remains
+unresolved.
+
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
 rear reset button while powering on, and let the device install a firmware
