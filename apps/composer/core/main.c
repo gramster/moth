@@ -489,7 +489,7 @@ int seq_cmd_push(uint8_t type, uint8_t scope, uint16_t a,
 /* ------------------------------------------------------------- commands --- */
 
 
-APP_RAMFUNC_HI static void apply_cmd(const cmd_t *c)
+APP_RAMFUNC_HI __attribute__((optimize("Os"))) static void apply_cmd(const cmd_t *c)
 {
     switch (c->type) {
     case CMD_NOTE_ON:
