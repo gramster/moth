@@ -71,6 +71,29 @@ its native CoreMIDI bridge into ignored `build/` on first use. Linux uses ALSA
 rawmidi (`--port hw:C,D,S`). This prepares the test; neither M7 board's
 physical callback deadline, USB MIDI path or flash recovery is verified.
 
+### Physical update and recovery evidence
+
+Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
+say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
+rear reset button while powering on, and let the device install a firmware
+file chosen at random from that folder. The [Play+ Essentials manual,
+page 42](https://polyend-website.fra1.digitaloceanspaces.com/wp-content/uploads/2023/11/01111638/Polyend-Play-Essentials-1v2v0c.pdf#page=42)
+describes a similar recessed-reset recovery and explicitly says its file
+choice is random. For a deterministic stock recovery trial, use a separate
+card whose `/Firmware` folder contains only one known-good official `.ppf`
+for that exact product. Keep the original project/sample card separate.
+
+The normal stock menus select a named update file: [Play's published update
+guide](https://polyend.com/downloads/play-downloads/) and the [Play+ download
+instructions](https://polyend.com/downloads/play-plus-downloads/) both place
+the `.ppf` in `/Firmware` and select it from Firmware Update. Moth's M7
+application does not yet offer an on-device updater; after installing it, the
+recessed-reset path would be the documented way back to stock. The manuals
+establish a procedure, not successful recovery on either physical M7 board
+or acceptance of a Moth-generated image. Verify a stock-to-stock emergency
+restore on each board before a Moth install attempt, and keep the SDK's M7
+`hal_fw_update_available()` false until acceptance and recovery are observed.
+
 `make -C apps/composer display-parity-integration` additionally turns the
 main encoder on all three boards, captures the final EVE Source page, renders
 each capture with PlayEmu, and compares the pixels. The three pages match
