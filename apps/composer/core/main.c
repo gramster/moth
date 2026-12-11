@@ -1235,8 +1235,8 @@ static void audio_priority_init(void)
 #ifndef SIM_BUILD
     (void)hal_irq_priority_set(HAL_IRQ_PRIO_DMA_AUDIO, 0x60u);
     (void)hal_irq_priority_set(HAL_IRQ_PRIO_USB, 0x70u);
-    (void)hal_irq_priority_set(HAL_IRQ_PRIO_PORTE, 0x80u);
-    (void)hal_irq_priority_set(HAL_IRQ_PRIO_UART4, 0x40u);
+    (void)hal_irq_priority_set(HAL_IRQ_PRIO_PANEL_INPUT, 0x80u);
+    (void)hal_irq_priority_set(HAL_IRQ_PRIO_DIN_MIDI, 0x40u);
     (void)hal_irq_priority_set(HAL_IRQ_PRIO_SYSTICK, 0x20u);
 #endif
 }
