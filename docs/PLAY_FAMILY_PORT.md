@@ -12,7 +12,7 @@ Status: K66 is the only hardware-tested Moth target. Play RT and Play+ have comp
 
 `make -C apps/composer k66-integration`, `m7-integration-rt` and `m7-integration-plus` run Moth in PlayEmu QEMU. The host build of `tools/make_qemu_project.c` only creates a project fixture with Moth's production serializer; it does not run Moth's host simulator. The QEMU image mounts a disposable FAT32 card under ignored `build/` and never copies factory SD content into git.
 
-All three integration gates now send USB MIDI CC7 to the running app and verify its track volume changes, then press Play and verify USB MIDI Start and Clock output. This checks the complete app path in QEMU, including enumeration and the SDK transport. It does not establish behavior with a physical USB host or port.
+All three integration gates now send USB MIDI CC7 to the running app and verify its track volume changes, then press Play and verify USB MIDI Start and Clock output. They press Stop, verify USB MIDI Stop, and confirm that the final half-second of recorded PCM is silent. This checks the complete app path in QEMU, including enumeration and the SDK transport. It does not establish behavior with a physical USB host or port.
 
 The M7 control mux pin route has stock pin-mux support, but channel order, knob direction, and the extra Play+ button still need physical confirmation. Stock Play RT and Play+ ADC traces show channels 13 and 5 on ADC1; the SDK now uses that route, and both full-app QEMU gates observe changing raw samples and main encoder detents. Manual control behavior and audible output remain under test. The M7 firmware update container and safe recovery procedure also remain unknown.
 

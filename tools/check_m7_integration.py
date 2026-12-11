@@ -216,6 +216,25 @@ def main():
         if bytes.fromhex("0f fa 00 00") not in packets or \
                 bytes.fromhex("0f f8 00 00") not in packets:
             raise RuntimeError(f"{args.machine}: USB transport/clock output missing")
+        for down in (True, False):
+            reply(proc, {"execute": "input-send-event", "arguments": {"events": [
+                {"type": "btn", "data": {"button": "left", "down": down}}
+            ]}})
+            time.sleep(.3)
+        stop_deadline = time.monotonic() + 3.0
+        while int.from_bytes(memory(proc, playing_addr, 4), "little") != 0:
+            if time.monotonic() >= stop_deadline:
+                raise RuntimeError(f"{args.machine}: Play key did not stop transport")
+            time.sleep(.1)
+        packets = bytearray()
+        midi_deadline = time.monotonic() + 1.0
+        while time.monotonic() < midi_deadline:
+            try:
+                packets.extend(midi_socket.recv(4096))
+            except socket.timeout:
+                pass
+        if bytes.fromhex("0f fc 00 00") not in packets:
+            raise RuntimeError(f"{args.machine}: USB Stop output missing")
     finally:
         if midi_socket is not None:
             midi_socket.close()
@@ -231,6 +250,9 @@ def main():
         if (wav.getnchannels(), wav.getsampwidth(), wav.getframerate()) != \
                 (2, 2, 44100) or max(map(abs, pcm), default=0) < 1000:
             raise RuntimeError(f"{args.machine}: loaded project produced no audible PCM")
+        tail = pcm[-wav.getframerate() * wav.getnchannels() // 2:]
+        if max(map(abs, tail), default=0) >= 100:
+            raise RuntimeError(f"{args.machine}: audio remained active after Stop")
     print(f"{args.machine}: project, controls, USB MIDI, display and audible PCM passed")
 
 
