@@ -87,7 +87,15 @@ The file appeared in the stock update menu after adopting the
 boot was observed. The same PPF's K66 stream matches stock byte for byte;
 PlayEmu extracts and boots its RT stream, so the cause remains in the
 physical update/boot path or a hardware dependency. Do not retry this
-candidate on hardware. Stock recovery outcome is pending.
+candidate on hardware. The user restored the original Play 1.6.0 image and
+confirmed that stock firmware boots normally, so the stock-only recovery
+route worked on this unit.
+
+A separate, small RT display diagnostic is available in
+`../play-ce/hal-diagnostic/play-rt`. It uses the same dual-stream SDK
+packager, preserves stock K66 bytes, pads the RT stream to the stock extent,
+and avoids Moth's SDRAM, SD and audio initialization. It is an untested
+hardware probe to distinguish custom-image boot from later Moth startup.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
