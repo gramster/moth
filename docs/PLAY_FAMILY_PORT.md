@@ -35,6 +35,15 @@ recorded worst ISRs of 1,094,400 cycles on RT and 1,027,200 on Play+. These are
 virtual DWT cycles, useful as an emulator regression check but not a measured
 physical 44.1 kHz budget. Physical timing and cache behavior remain open.
 
+For a physical timing check on macOS, `tools/hil_usb.py devices` lists
+CoreMIDI endpoints. `tools/hil_usb.py soak --port Play --seconds 60 --stress`
+sends PING/STATS, notes and CCs, reads one-second telemetry, and fails on
+reported underruns or maximum audio CPU above 95%. Choose a more specific
+`--port` substring if multiple Play endpoints are connected. The tool builds
+its native CoreMIDI bridge into ignored `build/` on first use. Linux uses ALSA
+rawmidi (`--port hw:C,D,S`). This prepares the test; neither M7 board's
+physical callback deadline, USB MIDI path or flash recovery is verified.
+
 `make -C apps/composer display-parity-integration` additionally turns the
 main encoder on all three boards, captures the final EVE Source page, renders
 each capture with PlayEmu, and compares the pixels. The three pages match

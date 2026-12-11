@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """USB-MIDI SysEx Syslog & Hardware-in-the-Loop (HIL) soak tool for Moth.
 
-Reads/writes the ALSA rawmidi device (`/dev/snd/midiC<card>D<dev>`) directly
-with non-blocking I/O so live SysEx log (`0x01`) and 1 Hz telemetry (`0x02`)
-frames print immediately without `amidi` stdout buffering.
+Uses ALSA rawmidi on Linux and CoreMIDI on macOS. SysEx log (`0x01`) and
+1 Hz telemetry (`0x02`) frames print immediately.
 
 Usage:
-  tools/hil_usb.py monitor [--port hw:3,0,0]
-  tools/hil_usb.py soak --seconds 60 [--port hw:3,0,0] [--max-cpu 95] [--stress]
+  tools/hil_usb.py devices
+  tools/hil_usb.py monitor [--port hw:3,0,0|Play]
+  tools/hil_usb.py soak --seconds 60 [--port hw:3,0,0|Play] [--max-cpu 95] [--stress]
 """
 import argparse
 import os
@@ -16,12 +16,15 @@ import select
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 
 TAG = bytes([0x7D, 0x4D, 0x54, 0x48])  # 0x7D 'M' 'T' 'H'
 
 
 def detect_port() -> str:
+    if sys.platform == "darwin":
+        return "auto"
     res = subprocess.run(["amidi", "-l"], capture_output=True, text=True)
     if res.returncode != 0:
         raise RuntimeError(f"amidi -l failed: {res.stderr.strip()}")
@@ -42,9 +45,54 @@ def port_to_dev(port: str) -> str:
     return f"/dev/snd/midiC{m.group(1)}D{m.group(2)}"
 
 
-def send_cmd(fd: int, cmd: str) -> None:
+def mac_helper() -> Path:
+    root = Path(__file__).resolve().parent.parent
+    helper = root / "build" / "hil_coremidi"
+    source = root / "tools" / "coremidi_stream.c"
+    if not helper.exists() or helper.stat().st_mtime < source.stat().st_mtime:
+        helper.parent.mkdir(exist_ok=True)
+        subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                        "-framework", "CoreMIDI", "-framework", "CoreFoundation",
+                        str(source), "-o", str(helper)], check=True)
+    return helper
+
+
+class MidiStream:
+    def __init__(self, port: str):
+        self.process = None
+        if sys.platform == "darwin":
+            self.process = subprocess.Popen([str(mac_helper()), port],
+                                            stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+            assert self.process.stdin is not None and self.process.stdout is not None
+            self.reader = self.process.stdout.fileno()
+            self.writer = self.process.stdin.fileno()
+            self.description = f"CoreMIDI {port}"
+        else:
+            self.description = port_to_dev(port)
+            self.reader = os.open(self.description, os.O_RDWR | os.O_NONBLOCK)
+            self.writer = self.reader
+
+    def read(self) -> bytes:
+        data = os.read(self.reader, 4096)
+        if not data and self.process is not None:
+            raise RuntimeError("CoreMIDI bridge exited; run tools/hil_usb.py devices")
+        return data
+
+    def write(self, data: bytes) -> None:
+        os.write(self.writer, data)
+
+    def close(self) -> None:
+        if self.process is None:
+            os.close(self.reader)
+        else:
+            self.process.stdin.close()
+            self.process.stdout.close()
+            self.process.wait(timeout=2)
+
+
+def send_cmd(stream: MidiStream, cmd: str) -> None:
     pkt = b"\xF0" + TAG + b"\x10" + cmd.encode("ascii") + b"\xF7"
-    os.write(fd, pkt)
+    stream.write(pkt)
 
 
 def extract_sysex_frames(buf: bytearray):
@@ -69,16 +117,15 @@ def extract_sysex_frames(buf: bytearray):
 
 
 def run_monitor(port: str) -> int:
-    dev = port_to_dev(port)
-    print(f"[hil_usb] monitoring {port} ({dev}) (Ctrl-C to stop)", flush=True)
-    fd = os.open(dev, os.O_RDONLY | os.O_NONBLOCK)
+    stream = MidiStream(port)
+    print(f"[hil_usb] monitoring {port} ({stream.description}) (Ctrl-C to stop)", flush=True)
     buf = bytearray()
     try:
         while True:
-            r, _, _ = select.select([fd], [], [], 0.25)
+            r, _, _ = select.select([stream.reader], [], [], 0.25)
             if not r:
                 continue
-            chunk = os.read(fd, 4096)
+            chunk = stream.read()
             if not chunk:
                 continue
             buf.extend(chunk)
@@ -89,14 +136,13 @@ def run_monitor(port: str) -> int:
     except KeyboardInterrupt:
         pass
     finally:
-        os.close(fd)
+        stream.close()
     return 0
 
 
 def run_soak(port: str, seconds: int, max_cpu: int, stress: bool = False) -> int:
-    dev = port_to_dev(port)
-    print(f"[hil_usb] soak on {port} ({dev}) for {seconds}s (max_cpu={max_cpu}% stress={stress})", flush=True)
-    fd = os.open(dev, os.O_RDWR | os.O_NONBLOCK)
+    stream = MidiStream(port)
+    print(f"[hil_usb] soak on {port} ({stream.description}) for {seconds}s (max_cpu={max_cpu}% stress={stress})", flush=True)
     buf = bytearray()
     start = time.monotonic()
     last_ping = 0.0
@@ -107,25 +153,25 @@ def run_soak(port: str, seconds: int, max_cpu: int, stress: bool = False) -> int
     peak_max = 0
     max_und = 0
     try:
-        send_cmd(fd, "PING")
-        send_cmd(fd, "STATS")
+        send_cmd(stream, "PING")
+        send_cmd(stream, "STATS")
         if stress:
-            send_cmd(fd, "PLAY")
+            send_cmd(stream, "PLAY")
         while time.monotonic() - start < seconds:
             now = time.monotonic()
             if now - last_ping >= 5.0:
-                send_cmd(fd, "PING")
+                send_cmd(stream, "PING")
                 last_ping = now
             if stress and now - last_stress >= 0.5:
                 note = 48 + (stress_step % 24)
                 cc_val = (stress_step * 17) & 0x7F
-                os.write(fd, bytes([0x90, note, 0x64, 0xB0, 0x10, cc_val, 0x80, note, 0x00]))
+                stream.write(bytes([0x90, note, 0x64, 0xB0, 0x10, cc_val, 0x80, note, 0x00]))
                 stress_step += 1
                 last_stress = now
-            r, _, _ = select.select([fd], [], [], 0.1)
+            r, _, _ = select.select([stream.reader], [], [], 0.1)
             if not r:
                 continue
-            chunk = os.read(fd, 4096)
+            chunk = stream.read()
             if not chunk:
                 continue
             buf.extend(chunk)
@@ -155,10 +201,10 @@ def run_soak(port: str, seconds: int, max_cpu: int, stress: bool = False) -> int
     finally:
         if stress:
             try:
-                send_cmd(fd, "STOP")
+                send_cmd(stream, "STOP")
             except Exception:
                 pass
-        os.close(fd)
+        stream.close()
 
     if pongs == 0 or stats_seen == 0:
         print(f"[hil_usb] FAIL: pongs={pongs} stats={stats_seen}", file=sys.stderr)
@@ -170,6 +216,7 @@ def run_soak(port: str, seconds: int, max_cpu: int, stress: bool = False) -> int
 def main() -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("devices")
     for name in ("monitor", "soak"):
         p = sub.add_parser(name)
         p.add_argument("--port", default=None)
@@ -178,6 +225,10 @@ def main() -> int:
             p.add_argument("--max-cpu", type=int, default=95)
             p.add_argument("--stress", action="store_true")
     args = ap.parse_args()
+    if args.cmd == "devices":
+        if sys.platform == "darwin":
+            return subprocess.run([str(mac_helper()), "--list"]).returncode
+        return subprocess.run(["amidi", "-l"]).returncode
     port = args.port or detect_port()
     if args.cmd == "monitor":
         return run_monitor(port)

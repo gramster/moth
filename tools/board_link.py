@@ -17,7 +17,6 @@ Needs pyusb: run with the Play MCP server's Python or build/flashenv/bin/python.
 """
 from __future__ import annotations
 
-import os
 import re
 import select
 import sys
@@ -39,7 +38,7 @@ class Board:
         if self.dev is None:
             raise RuntimeError("board app (1209:0002) not on USB")
         port = midi_port or U.detect_port()
-        self.fd = os.open(U.port_to_dev(port), os.O_RDONLY | os.O_NONBLOCK)
+        self.midi_stream = U.MidiStream(port)
         self.buf = bytearray()
         self.lines: list[tuple[float, int, str]] = []
         self.stat: dict[str, int] = {}
@@ -471,9 +470,10 @@ class Board:
     def pump(self, seconds: float = 0.0):
         end = time.time() + seconds
         while True:
-            r, _, _ = select.select([self.fd], [], [], max(0.0, min(0.1, end - time.time())))
+            r, _, _ = select.select([self.midi_stream.reader], [], [],
+                                    max(0.0, min(0.1, end - time.time())))
             if r:
-                self.buf.extend(os.read(self.fd, 4096))
+                self.buf.extend(self.midi_stream.read())
                 for kind, text in U.extract_sysex_frames(self.buf):
                     self.lines.append((time.time(), kind, text))
                     target = self.stat if kind == 0x02 else (
