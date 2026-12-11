@@ -167,6 +167,8 @@ UI_SIZE void u1_sync_project_state(void)
         g_u2_drum_mute[t] = 0;
 
         if (pt) {
+            if (pt->muted) g_u1.mix_mute_mask |= (uint16_t)(1u << t);
+            if (pt->soloed) g_u1.mix_solo_mask |= (uint16_t)(1u << t);
             pt->type = g_engine.tracks[t].type;
             pt->engine = g_engine.tracks[t].type;
             /* A track with no stored sound takes the one the engine is

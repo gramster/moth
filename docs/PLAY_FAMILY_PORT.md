@@ -27,6 +27,17 @@ host tests compare those values with its C board API.
 
 All three integration gates now send USB MIDI CC7 to the running app and verify its track volume changes, then press Play and verify USB MIDI Start and Clock output. They press Stop, verify USB MIDI Stop, and confirm that the final half-second of recorded PCM is silent. They turn every panel knob and verify its individual ADC slot changes. They enter MIX from the right keypad, toggle track mute from the left grid, then select tracks from both right-side track columns. This checks the complete app path in QEMU, including enumeration and the SDK transport. It does not establish behavior with a physical USB host, port, or control wiring.
 
+`make -C apps/composer save-integration-k66 save-integration-rt
+save-integration-plus` copies the generated card into a separate ignored image
+for each board, changes track mute and solo through the panel, saves the
+project, restarts QEMU with that same card, and verifies both edits were
+restored. This caught an application boot bug: the project loader restored
+mute/solo, but the UI's later initialization cleared its masks and wrote the
+cleared values back into the loaded project. The shared Moth initialization
+now seeds those masks from the project before applying audibility. All three
+save/reboot gates pass in QEMU; physical SD writes and power-loss recovery
+remain unverified on RT and Play+.
+
 The M7 gates also read the SDK's callback and ISR cycle counters and SAI
 underrun count during project playback. They require at least 256 callbacks,
 zero underruns and a worst recorded ISR below the 128-frame deadline. In the
