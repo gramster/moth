@@ -27,6 +27,11 @@ host tests compare those values with its C board API.
 
 All three integration gates now send USB MIDI CC7 to the running app and verify its track volume changes, then press Play and verify USB MIDI Start and Clock output. They press Stop, verify USB MIDI Stop, and confirm that the final half-second of recorded PCM is silent. They turn every panel knob and verify its individual ADC slot changes. They enter MIX from the right keypad, toggle track mute from the left grid, then select tracks from both right-side track columns. This checks the complete app path in QEMU, including enumeration and the SDK transport. It does not establish behavior with a physical USB host, port, or control wiring.
 
+The RT and Play+ full-app gates also capture the decoded LED frame emitted by
+Moth, require lit paired pads, and verify that entering MIX changes the frame.
+This tests the app-to-SDK LED path in PlayEmu. Physical color order and pad
+wiring still need direct checks.
+
 `make -C apps/composer save-integration-k66 save-integration-rt
 save-integration-plus` copies the generated card into a separate ignored image
 for each board, changes track mute and solo through the panel, saves the

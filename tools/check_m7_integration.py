@@ -51,6 +51,23 @@ def u32(proc, address):
     return int.from_bytes(memory(proc, address, 4), "little")
 
 
+def led_frame(path, machine):
+    deadline = time.monotonic() + 3.0
+    while True:
+        try:
+            data = path.read_bytes()
+        except FileNotFoundError:
+            data = b""
+        if len(data) == 8 + 322 * 3 and data[:8] == b"PLED0001":
+            frame = data[8:]
+            if any(frame) and all(frame[i:i + 3] == frame[i + 3:i + 6]
+                                  for i in range(0, len(frame), 6)):
+                return frame
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f"{machine}: no valid colored LED frame at {path}")
+        time.sleep(.05)
+
+
 def shift(proc, down):
     reply(proc, {"execute": "input-send-event", "arguments": {"events": [
         {"type": "key", "data": {"down": down,
@@ -91,7 +108,8 @@ def check_knobs(proc, raw_a_addr, machine):
             time.sleep(.05)
 
 
-def check_pads(proc, mode_addr, status_addr, track_addr, machine):
+def check_pads(proc, mode_addr, status_addr, track_addr, machine,
+               led_path, initial_leds):
     # Both TCA8418 buses feed the same app event queue: grid pads use the
     # left bus; track columns 16/17 use the right bus.
     pad_x = [127, 232, 336, 440, 544, 649, 753, 857, 961, 1065,
@@ -116,6 +134,11 @@ def check_pads(proc, mode_addr, status_addr, track_addr, machine):
     # grid. This verifies an app-visible result rather than only a FIFO read.
     press(5, 19, True)
     await_value(mode_addr, 4, (3).to_bytes(4, "little"), "MIX mode")
+    deadline = time.monotonic() + 3.0
+    while led_frame(led_path, machine) == initial_leds:
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f"{machine}: MIX mode left LEDs unchanged")
+        time.sleep(.05)
     press(5, 19, False)
     press(0, 0, True)
     deadline = time.monotonic() + 3.0
@@ -188,6 +211,8 @@ def main():
                                       r"^([0-9a-f]+) 00000004 b g_guard_count$")
     log = args.image.with_suffix(".integration.log").resolve()
     recording = args.image.with_suffix(".integration.wav").resolve()
+    led_prefix = args.image.with_suffix(".integration-led").resolve()
+    led_path = Path(f"{led_prefix}.latest.pled")
     # AF_UNIX paths are short on macOS; extracted package paths can exceed
     # that limit. Keep sockets on the durable, ignored build volume.
     image_key = hashlib.sha256(str(args.image.resolve()).encode()).hexdigest()[:8]
@@ -196,6 +221,7 @@ def main():
     socket_path.parent.mkdir(parents=True, exist_ok=True)
     socket_path.unlink(missing_ok=True)
     recording.unlink(missing_ok=True)
+    led_path.unlink(missing_ok=True)
     command = [str(args.qemu.resolve()), "-M", f"{args.machine},audiodev=play",
                "-audiodev", f"wav,id=play,path={recording}",
                "-display", "none", "-monitor", "none",
@@ -207,7 +233,8 @@ def main():
     proc = subprocess.Popen(command, stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                             text=True,
-                            env=dict(os.environ, PLAY_BOOTLOADER_CLOCKS="1"))
+                            env=dict(os.environ, PLAY_BOOTLOADER_CLOCKS="1",
+                                     PLAY_EVE_SNAPSHOT=str(led_prefix)))
     midi_socket = None
     try:
         greeting = proc.stdout.readline()
@@ -233,6 +260,7 @@ def main():
             time.sleep(0.1)
         else:
             raise RuntimeError(f"{args.machine}: project status {status!r}")
+        initial_leds = led_frame(led_path, args.machine)
         bank_cfg = int.from_bytes(memory(proc, 0x400ac044, 4), "little")
         bank_sel = int.from_bytes(memory(proc, 0x400ac040, 4), "little")
         if bank_cfg != 0xaaaaff55 or not bank_sel & 4:
@@ -270,7 +298,8 @@ def main():
         time.sleep(1.5)
         if memory(proc, stable_addr, 12)[10] != 0:
             raise RuntimeError(f"{args.machine}: Shift release not debounced")
-        check_pads(proc, mode_addr, status_addr, track_addr, args.machine)
+        check_pads(proc, mode_addr, status_addr, track_addr, args.machine,
+                   led_path, initial_leds)
         check_knobs(proc, knob_addr, args.machine)
         pointer(proc, 117, 410)
         before = int.from_bytes(memory(proc, encoder_addr, 4), "little",
@@ -355,7 +384,7 @@ def main():
         tail = pcm[-wav.getframerate() * wav.getnchannels() // 2:]
         if max(map(abs, tail), default=0) >= 100:
             raise RuntimeError(f"{args.machine}: audio remained active after Stop")
-    print(f"{args.machine}: project, controls, USB MIDI, display and audible PCM passed")
+    print(f"{args.machine}: project, controls, LEDs, USB MIDI, display and audible PCM passed")
     print(f"{args.machine}: QEMU audio period={period_cycles} cycles, "
           f"callbacks={callback_count}, callback max={callback_max}, "
           f"ISR max={isr_max}, guard cuts={guard_cuts}, underruns={underruns}")
