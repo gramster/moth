@@ -180,6 +180,15 @@ tools/fuzz_ui.py minimize build/fuzz_ui/seed7.sim   # shrink a failing script
 It runs in real time (about 90 s for 600 events), so run many seeds in
 parallel.  Give every bug it finds a unit test that fails before the fix.
 
+## Play hardware targets
+
+The current board image runs on the original **K66 Play**. Work to support the
+original **RT Play** and **Play+** is tracked in
+[the Play-family port plan](docs/PLAY_FAMILY_PORT.md). The three image origins,
+RAM maps, startup paths and firmware update contracts differ, so the current
+K66 `.ppf` must not be used as an RT or Play+ image. The SDK now identifies all
+three boards, but their hardware backends and Moth images remain to be ported.
+
 ## Layout
 
 ```
