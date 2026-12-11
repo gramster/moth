@@ -1,6 +1,7 @@
 /* Moth's four large K66 pools translated onto the RT/Play+ SEMC span.
  * This is an emulator memory/startup probe, not the composer application. */
 #include <stdint.h>
+#include "hal_semc_imx.h"
 
 #define MIB (1024u * 1024u)
 #define IN_SECTION(name) __attribute__((section(name), aligned(16)))
@@ -30,6 +31,15 @@ int board_memory_init(void)
 #if defined(MEMORY_INIT_FAIL)
     return 0x53454d01u;
 #else
+#if defined(MEMORY_PROBE_EMULATOR)
+    /* PlayEmu starts at reset without Polyend's loader clock settings. */
+    volatile uint32_t *cscmr1 = (volatile uint32_t *)0x400fc01cu;
+    volatile uint32_t *pfd528 = (volatile uint32_t *)0x400d8100u;
+    *cscmr1 = (*cscmr1 & ~(3u << 29)) | (1u << 29);
+    *pfd528 |= 0x800000u;
+#endif
+    uint32_t status = hal_semc_imx_init();
+    if (status != 0u) return status;
     app[0] = 0xa5u;
     app[3u * MIB - 1u] = 0x5au;
     return 0;
@@ -93,7 +103,17 @@ int main(void)
     session[0] = 1u;
     sample[12u * MIB - 1u] = 2u;
     if (session[0] == 1u && sample[12u * MIB - 1u] == 2u) result |= 32u;
-    if (marker[8] == 0x53454d43u && marker[9] == 0x48414c21u)
+    volatile uint32_t *semc = (volatile uint32_t *)0x402f0000u;
+    if (marker[8] == 0x53454d43u && marker[9] == 0x48414c21u &&
+        semc[4] == 0x80000019u && semc[5] == 0x81000019u &&
+        semc[0x40u / 4u] == 0xf01u &&
+        semc[0x44u / 4u] == 0x602a33u &&
+        semc[0x48u / 4u] == 0x0a0a0au &&
+        semc[0x4cu / 4u] == 0x2c2b0301u
+#if defined(MEMORY_PROBE_EMULATOR)
+        && semc[0xfcu / 4u] == 8u
+#endif
+        )
         result |= 64u;
     if (banks_are_distinct()) result |= 128u;
     marker[4] = result;

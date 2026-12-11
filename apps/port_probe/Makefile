@@ -39,15 +39,17 @@ check: all
 
 # Candidate full Moth pool layout and production-style M7 startup.
 IMX_APP_LINKER := $(ROOT)/apps/composer/app_imx.ld
-MEMORY_SOURCES := $(SDK)/libplay/boards/imx/startup_app.S memory.c
+MEMORY_SOURCES := $(SDK)/libplay/boards/imx/startup_app.S memory.c \
+                  $(SDK)/libplay/boards/imx/hal_clock_imx.c \
+                  $(SDK)/libplay/boards/imx/hal_semc_imx.c
 build/memory/probe-rt.elf: $(MEMORY_SOURCES) $(IMX_APP_LINKER)
 	@mkdir -p build/memory
-	$(CC) $(CFLAGS) -DLIBPLAY_BOARD_RT -nostdlib \
+	$(CC) $(CFLAGS) -DLIBPLAY_BOARD_RT -DMEMORY_PROBE_EMULATOR -nostdlib \
 		-Wl,--gc-sections,--defsym=APP_ORIGIN=0x60020000,--defsym=APP_FLASH_LENGTH=0x1e0000 \
 		-T $(IMX_APP_LINKER) $(MEMORY_SOURCES) -lgcc -o $@
 build/memory/probe-plus.elf: $(MEMORY_SOURCES) $(IMX_APP_LINKER)
 	@mkdir -p build/memory
-	$(CC) $(CFLAGS) -DLIBPLAY_BOARD_PLUS -nostdlib \
+	$(CC) $(CFLAGS) -DLIBPLAY_BOARD_PLUS -DMEMORY_PROBE_EMULATOR -nostdlib \
 		-Wl,--gc-sections,--defsym=APP_ORIGIN=0x60030000,--defsym=APP_FLASH_LENGTH=0x1d0000 \
 		-T $(IMX_APP_LINKER) $(MEMORY_SOURCES) -lgcc -o $@
 build/memory/probe-%.bin: build/memory/probe-%.elf
@@ -57,7 +59,7 @@ memory-probes: build/memory/probe-rt.bin build/memory/probe-plus.bin
 .PHONY: memory-probes
 memory-check: memory-probes
 	@test -x $(PLAYEMU_QEMU) || { echo "Set PLAYEMU_QEMU to a built PlayEmu QEMU" >&2; exit 2; }
-	python3 $(SDK)/tools/check_board_probes.py --qemu $(PLAYEMU_QEMU) \
+	PLAY_SEMC_STRICT=1 python3 $(SDK)/tools/check_board_probes.py --qemu $(PLAYEMU_QEMU) \
 		--images build/memory --extra 255
 	$(MAKE) memory-failure-check
 .PHONY: memory-check
