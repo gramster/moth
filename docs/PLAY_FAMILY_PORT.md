@@ -24,4 +24,5 @@ The RT/Play+ values above come from the local Play HAL and stock-image analyses 
 
 - The current Moth K66 build is the baseline. A complete Arm GNU toolchain is required: Homebrew's `arm-none-eabi-gcc` 16.2 installation here lacks newlib headers. The local 15.3 toolchain compiles the sources but its link is 24 bytes beyond the K66 `.ramfunc_hi` safety bound, so a compiler/version or size fix is needed before it can be used as a release gate.
 - The Moth SDK submodule was initialized locally from `../moth-sdk` for integration builds. Its public `.gitmodules` URL remains the upstream SDK repository; after SDK changes, update the submodule gitlink to the published SDK commit.
+- The SDK now builds separate Cortex-M7 reset probes at `0x60020000` and `0x60030000`. `make -C sdk board-probes-emulator-test` boots each in PlayEmu and verifies its board ID, image origin, and RAM marker. This proves the basic image/startup route, not peripheral operation or a Moth app.
 - The PlayEmu stock-firmware runs prove the three emulator machines reach their UIs and accept inputs. They do not yet exercise Moth on RT/Play+.
