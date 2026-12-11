@@ -272,7 +272,14 @@ def main():
         usb_deadline = time.monotonic() + 10.0
         while not memory(proc, usb_configured_addr, 1)[0]:
             if time.monotonic() >= usb_deadline:
-                raise RuntimeError(f"{args.machine}: USB MIDI did not enumerate")
+                usb = 0x402e0000
+                offsets = (0x140, 0x144, 0x154, 0x158, 0x1a8,
+                           0x1ac, 0x1b0, 0x1bc, 0x1c0)
+                registers = " ".join(
+                    f"{offset:03x}={u32(proc, usb + offset):08x}"
+                    for offset in offsets)
+                raise RuntimeError(f"{args.machine}: USB MIDI did not enumerate; "
+                                   f"USB1 {registers}; log {log}")
             time.sleep(.1)
         midi_socket.sendall(bytes.fromhex("0b b0 07 00"))
         cc_deadline = time.monotonic() + 4.0
