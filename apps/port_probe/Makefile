@@ -3,11 +3,12 @@
 .DEFAULT_GOAL := all
 ROOT := ../..
 SDK := $(ROOT)/sdk
+include $(SDK)/libplay/boards/imx/app_sources.mk
 -include $(ROOT)/config.mk
 CROSS ?= arm-none-eabi-
 CC := $(CROSS)gcc
 OBJCOPY := $(CROSS)objcopy
-CFLAGS := -mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard \
+CFLAGS := $(LP_IMX_CPUFLAGS) \
           -Os -ffreestanding -fno-builtin -ffunction-sections -fdata-sections \
           -Wall -Wextra -Werror -I$(SDK)/libplay/include \
           -I$(ROOT)/seq/harmony
@@ -17,13 +18,13 @@ LINKER := $(SDK)/libplay/boards/imx/probe.ld
 
 build/probe-rt.elf: $(SOURCES) $(LINKER)
 	@mkdir -p build
-	$(CC) $(CFLAGS) -DLIBPLAY_BOARD_RT -nostdlib \
-		-Wl,--gc-sections,--defsym=APP_ORIGIN=0x60020000 \
+	$(CC) $(CFLAGS) $(LP_IMX_RT_CFLAGS) -nostdlib \
+		-Wl,--gc-sections,--defsym=APP_ORIGIN=$(LP_IMX_RT_APP_ORIGIN) \
 		-T $(LINKER) $(SOURCES) -lgcc -o $@
 build/probe-plus.elf: $(SOURCES) $(LINKER)
 	@mkdir -p build
-	$(CC) $(CFLAGS) -DLIBPLAY_BOARD_PLUS -nostdlib \
-		-Wl,--gc-sections,--defsym=APP_ORIGIN=0x60030000 \
+	$(CC) $(CFLAGS) $(LP_IMX_PLUS_CFLAGS) -nostdlib \
+		-Wl,--gc-sections,--defsym=APP_ORIGIN=$(LP_IMX_PLUS_APP_ORIGIN) \
 		-T $(LINKER) $(SOURCES) -lgcc -o $@
 build/probe-%.bin: build/probe-%.elf
 	$(OBJCOPY) -j .isr_vector -j .text -O binary --gap-fill 0xFF $< $@
@@ -44,13 +45,13 @@ MEMORY_SOURCES := $(SDK)/libplay/boards/imx/startup_app.S memory.c \
                   $(SDK)/libplay/boards/imx/hal_semc_imx.c
 build/memory/probe-rt.elf: $(MEMORY_SOURCES) $(IMX_APP_LINKER)
 	@mkdir -p build/memory
-	$(CC) $(CFLAGS) -DLIBPLAY_BOARD_RT -DMEMORY_PROBE_EMULATOR -nostdlib \
-		-Wl,--gc-sections,--defsym=APP_ORIGIN=0x60020000,--defsym=APP_FLASH_LENGTH=0x1e0000 \
+	$(CC) $(CFLAGS) $(LP_IMX_RT_CFLAGS) -DMEMORY_PROBE_EMULATOR -nostdlib \
+		-Wl,--gc-sections,--defsym=APP_ORIGIN=$(LP_IMX_RT_APP_ORIGIN),--defsym=APP_FLASH_LENGTH=$(LP_IMX_RT_FLASH_LENGTH) \
 		-L $(SDK)/libplay/boards/imx -T $(IMX_APP_LINKER) $(MEMORY_SOURCES) -lgcc -o $@
 build/memory/probe-plus.elf: $(MEMORY_SOURCES) $(IMX_APP_LINKER)
 	@mkdir -p build/memory
-	$(CC) $(CFLAGS) -DLIBPLAY_BOARD_PLUS -DMEMORY_PROBE_EMULATOR -nostdlib \
-		-Wl,--gc-sections,--defsym=APP_ORIGIN=0x60030000,--defsym=APP_FLASH_LENGTH=0x1d0000 \
+	$(CC) $(CFLAGS) $(LP_IMX_PLUS_CFLAGS) -DMEMORY_PROBE_EMULATOR -nostdlib \
+		-Wl,--gc-sections,--defsym=APP_ORIGIN=$(LP_IMX_PLUS_APP_ORIGIN),--defsym=APP_FLASH_LENGTH=$(LP_IMX_PLUS_FLASH_LENGTH) \
 		-L $(SDK)/libplay/boards/imx -T $(IMX_APP_LINKER) $(MEMORY_SOURCES) -lgcc -o $@
 build/memory/probe-%.bin: build/memory/probe-%.elf
 	$(OBJCOPY) -j .isr_vector -j .text -j .ramfunc -j .ramfunc_hi \
@@ -66,8 +67,8 @@ memory-check: memory-probes
 
 build/memory-fail/probe-rt.elf: $(MEMORY_SOURCES) $(IMX_APP_LINKER)
 	@mkdir -p build/memory-fail
-	$(CC) $(CFLAGS) -DLIBPLAY_BOARD_RT -DMEMORY_INIT_FAIL -nostdlib \
-		-Wl,--gc-sections,--defsym=APP_ORIGIN=0x60020000,--defsym=APP_FLASH_LENGTH=0x1e0000 \
+	$(CC) $(CFLAGS) $(LP_IMX_RT_CFLAGS) -DMEMORY_INIT_FAIL -nostdlib \
+		-Wl,--gc-sections,--defsym=APP_ORIGIN=$(LP_IMX_RT_APP_ORIGIN),--defsym=APP_FLASH_LENGTH=$(LP_IMX_RT_FLASH_LENGTH) \
 		-L $(SDK)/libplay/boards/imx -T $(IMX_APP_LINKER) $(MEMORY_SOURCES) -lgcc -o $@
 build/memory-fail/probe-rt.bin: build/memory-fail/probe-rt.elf
 	$(OBJCOPY) -j .isr_vector -j .text -j .ramfunc -j .ramfunc_hi \
