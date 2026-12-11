@@ -38,6 +38,15 @@ now seeds those masks from the project before applying audibility. All three
 save/reboot gates pass in QEMU; physical SD writes and power-loss recovery
 remain unverified on RT and Play+.
 
+`save-interruption-k66`, `save-interruption-rt` and
+`save-interruption-plus` stop QEMU after at least `SAVE_CUT_PCT` percent of a
+new project has been written to its temporary file. They compare the old
+`COMPOSER.SYN` with an independent read-only FAT32 reader, restart Moth,
+verify it loaded the old edit state, and confirm the interrupted `.TMP` file
+was removed. The three boards passed cuts at 1%, 50% and 90% of the write.
+This checks the write phase in PlayEmu; it does not establish physical media
+flush behavior or cover every point in the final rename sequence.
+
 The M7 gates also read the SDK's callback and ISR cycle counters and SAI
 underrun count during project playback. They require at least 256 callbacks,
 zero underruns and a worst recorded ISR below the 128-frame deadline. In the
