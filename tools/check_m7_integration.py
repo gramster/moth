@@ -2,6 +2,7 @@
 """Check a real Moth project and controls in PlayEmu QEMU."""
 import argparse
 import array
+import hashlib
 import json
 import os
 import re
@@ -171,7 +172,12 @@ def main():
                                        r"^([0-9a-f]+) 00000040 B g_u1_trk_base_vol$")
     log = args.image.with_suffix(".integration.log").resolve()
     recording = args.image.with_suffix(".integration.wav").resolve()
-    socket_path = args.image.with_suffix(".integration.sock").resolve()
+    # AF_UNIX paths are short on macOS; extracted package paths can exceed
+    # that limit. Keep sockets on the durable, ignored build volume.
+    image_key = hashlib.sha256(str(args.image.resolve()).encode()).hexdigest()[:8]
+    socket_path = Path(__file__).resolve().parents[1] / "build" / \
+                  f"{args.machine}-{image_key}.sock"
+    socket_path.parent.mkdir(parents=True, exist_ok=True)
     socket_path.unlink(missing_ok=True)
     recording.unlink(missing_ok=True)
     command = [str(args.qemu.resolve()), "-M", f"{args.machine},audiodev=play",

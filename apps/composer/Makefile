@@ -189,6 +189,30 @@ m7-package-plus: m7-link-plus
 		--output build/lp_m7_plus/moth-plus-offline.ppf
 .PHONY: m7-package-rt m7-package-plus
 
+# Verify the packaged HEX using PlayEmu's independent extractor, then boot the
+# extracted application through the same full-app project/audio/UI gate.
+PLAYEMU_PPF_EXTRACT ?= $(ROOT)/../playemu/.build/ppf-extract
+m7-package-integration-rt: m7-package-rt $(ROOT)/build/qemu-project.img
+	@test -n "$(RT_STOCK_PPF)" || { echo "RT_STOCK_PPF is required for the dual-stream integration gate"; exit 1; }
+	@mkdir -p build/lp_m7_rt/package-extract
+	$(PLAYEMU_PPF_EXTRACT) build/lp_m7_rt/moth-rt-offline.ppf build/lp_m7_rt/package-extract
+	cmp build/lp_m7_rt/composer.bin build/lp_m7_rt/package-extract/play-rt.bin
+	$(PYTHON) $(ROOT)/tools/check_m7_integration.py \
+		--qemu $(PLAYEMU_QEMU) --nm $(CROSS)nm --machine play-rt \
+		--elf build/lp_m7_rt/composer.elf \
+		--image build/lp_m7_rt/package-extract/play-rt.bin \
+		--sd-card $(ROOT)/build/qemu-project.img
+m7-package-integration-plus: m7-package-plus $(ROOT)/build/qemu-project.img
+	@mkdir -p build/lp_m7_plus/package-extract
+	$(PLAYEMU_PPF_EXTRACT) build/lp_m7_plus/moth-plus-offline.ppf build/lp_m7_plus/package-extract
+	cmp build/lp_m7_plus/composer.bin build/lp_m7_plus/package-extract/play-plus.bin
+	$(PYTHON) $(ROOT)/tools/check_m7_integration.py \
+		--qemu $(PLAYEMU_QEMU) --nm $(CROSS)nm --machine play-plus \
+		--elf build/lp_m7_plus/composer.elf \
+		--image build/lp_m7_plus/package-extract/play-plus.bin \
+		--sd-card $(ROOT)/build/qemu-project.img
+.PHONY: m7-package-integration-rt m7-package-integration-plus
+
 # Raw application binaries are for PlayEmu development only. The production
 # update container and physical-board safety checks have not been defined.
 $(LPB)/composer.bin: $(LPB)/composer.elf

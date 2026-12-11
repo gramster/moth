@@ -42,6 +42,15 @@ Polyend firmware content is committed or bundled. A structurally valid
 two-stream file does not prove bootloader acceptance or safe recovery, so it
 remains an offline candidate.
 
+`m7-package-integration-rt` (with `RT_STOCK_PPF` set) and
+`m7-package-integration-plus` run PlayEmu's independent PPF extractor, compare
+its application bytes with the linked Moth binary, and boot the extracted
+bytes through the full project, controls, MIDI, display and audio QEMU gate.
+Build PlayEmu's QEMU and `.build/ppf-extract` first.
+The extraction and recordings stay under ignored `build/`. This verifies the
+package round trip and emulated application behavior, while leaving physical
+update acceptance and recovery open.
+
 ## Current contracts
 
 | Target | CPU | Stock application origin | External RAM evidence |
