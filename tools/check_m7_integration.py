@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a real Moth project and button event in PlayEmu QEMU."""
+"""Check a real Moth project and controls in PlayEmu QEMU."""
 import argparse
 import json
 import os
@@ -49,6 +49,23 @@ def shift(proc, down):
     ]}})
 
 
+def pointer(proc, x, y):
+    # QMP absolute coordinates are 0..32767; the headless Play panel is
+    # 1536x1128. These positions land on the first knob and main encoder.
+    events = []
+    for axis, position, limit in (("x", x, 1535), ("y", y, 1127)):
+        events.append({"type": "abs", "data": {
+            "axis": axis, "value": round(position * 32767 / limit)}})
+    reply(proc, {"execute": "input-send-event", "arguments": {"events": events}})
+
+
+def wheel(proc):
+    reply(proc, {"execute": "input-send-event", "arguments": {"events": [
+        {"type": "btn", "data": {"button": "wheel-up", "down": True}},
+        {"type": "btn", "data": {"button": "wheel-up", "down": False}}
+    ]}})
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--qemu", type=Path, required=True)
@@ -64,6 +81,10 @@ def main():
                                  r"^([0-9a-f]+) 00000028 B g_status$")
     stable_addr = symbol_address(args.nm, elf,
                                  r"^([0-9a-f]+) 0000000c b stable$")
+    knob_addr = symbol_address(args.nm, elf,
+                               r"^([0-9a-f]+) 0000001e b raw_a$")
+    encoder_addr = symbol_address(args.nm, elf,
+                                  r"^([0-9a-f]+) 00000004 b click_count$")
     log = args.image.with_suffix(".integration.log").resolve()
     command = [str(args.qemu.resolve()), "-M", args.machine,
                "-display", "none", "-serial", "none", "-monitor", "none",
@@ -98,13 +119,30 @@ def main():
         time.sleep(1.5)
         if memory(proc, stable_addr, 12)[10] != 0:
             raise RuntimeError(f"{args.machine}: Shift release not debounced")
+        pointer(proc, 590, 150)
+        samples = {memory(proc, knob_addr, 2)}
+        for _ in range(3):
+            wheel(proc)
+            time.sleep(0.25)
+            samples.add(memory(proc, knob_addr, 2))
+        if len(samples) < 2:
+            raise RuntimeError(f"{args.machine}: first knob ADC sample stayed flat")
+        pointer(proc, 117, 410)
+        before = int.from_bytes(memory(proc, encoder_addr, 4), "little",
+                                signed=True)
+        wheel(proc)
+        time.sleep(0.5)
+        after = int.from_bytes(memory(proc, encoder_addr, 4), "little",
+                               signed=True)
+        if after != before + 1:
+            raise RuntimeError(f"{args.machine}: encoder count {before} -> {after}")
     finally:
         proc.terminate()
         proc.communicate(timeout=3)
     output = log.read_text(errors="replace")
     if output.count("display swap") < 2 or output.count("DMA0 half interrupt") < 2:
         raise RuntimeError(f"{args.machine}: missing display/audio activity; {log}")
-    print(f"{args.machine}: project loaded, Shift press/release, display and audio passed")
+    print(f"{args.machine}: project, Shift, knob, encoder, display and audio passed")
 
 
 if __name__ == "__main__":
