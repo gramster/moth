@@ -171,7 +171,8 @@ $(B)/test_settings_pages: tests/test_settings_pages.c apps/composer/pages/ui_set
 	$(HOSTCC) $(HOST_CFLAGS) -I. $(COMPOSER_INC) -Isdk/libplay/include $(filter %.c,$^) -lm -o $@
 
 $(B)/test_fw_update: tests/fw_update_test.c sdk/libplay/src/fw_image_k66.c \
-                     apps/composer/core/fw_update.h sdk/libplay/include/fw_image_k66.h
+                     sdk/libplay/src/hal_fw_update.c apps/composer/core/fw_update.h \
+                     sdk/libplay/include/fw_image_k66.h sdk/libplay/include/hal_fw_update.h
 	@mkdir -p $(B)
 	$(HOSTCC) $(filter-out -fsingle-precision-constant,$(HOST_CFLAGS)) \
 	    -I. -Isdk/libplay/include $(filter %.c,$^) -o $@

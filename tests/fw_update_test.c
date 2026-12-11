@@ -2,6 +2,7 @@
  * contract validator. */
 
 #include "apps/composer/core/fw_update.h"
+#include "fw_image_k66.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,6 +17,7 @@ static int g_fail = 0;
 } while (0)
 
 static uint8_t g_win[FW_APP_WINDOW];
+static uint8_t g_sdk_win[HAL_FW_STAGE_MAX_BYTES] __attribute__((aligned(8)));
 
 static void write_ihex_rec(FILE *f, uint8_t rectype, uint16_t addr,
                            const uint8_t *data, uint8_t len)
@@ -113,7 +115,7 @@ int main(void)
 {
     fw_image_info_t info;
     fw_err_t err;
-    const char *tmp = "/tmp/moth_fw_test.ppf";
+    const char *tmp = "build/moth_fw_test.ppf";
 
     /* 1. Synthetic valid Moth image (with app_id CRC32). */
     build_synthetic_ppf(tmp, 0x20030000u, 0x1D1u, 0xDEu, 1, 1, 0, 0u, 1);
@@ -122,6 +124,31 @@ int main(void)
     CHECK(info.kind == FW_KIND_LIBPLAY, "synthetic SDK image has libplay ID");
     CHECK(info.app_id != 0u, "synthetic moth has app_id");
     CHECK(info.has_rt1062 == 0u, "synthetic moth has no rt1062");
+    {
+        FILE *f = fopen(tmp, "rb");
+        uint8_t buf[37];
+        size_t n;
+        hal_fw_image_info_t sdk_info;
+        hal_fw_err_t sdk_err = hal_fw_update_stage_begin(g_sdk_win,
+                                                          sizeof g_sdk_win);
+        CHECK(hal_fw_update_available() == 1, "K66 updater available");
+        CHECK(sdk_err == HAL_FW_OK, "SDK staging starts");
+        while (f && (n = fread(buf, 1, sizeof buf, f)) > 0 &&
+               sdk_err == HAL_FW_OK)
+            sdk_err = hal_fw_update_stage_feed(buf, n);
+        if (f) fclose(f);
+        CHECK(sdk_err == HAL_FW_OK, "SDK staging feeds valid PPF");
+        sdk_err = hal_fw_update_stage_finish(&sdk_info);
+        CHECK(sdk_err == HAL_FW_OK, "SDK staging validates PPF");
+        CHECK(sdk_info.kind == HAL_FW_KIND_LIBPLAY_CRC,
+              "SDK reports Libplay kind");
+        CHECK(sdk_info.app_id == info.app_id, "SDK preserves image ID");
+        CHECK(hal_fw_update_install_staged() == 0,
+              "host SDK accepts validated image");
+        hal_fw_update_stage_cancel();
+        CHECK(hal_fw_update_install_staged() == -1,
+              "cancel prevents installation");
+    }
 
     /* 2. Synthetic universal official image (no app_id, has 0x60020000 region). */
     build_synthetic_ppf(tmp, 0x20030000u, 0x1D1u, 0xDEu, 0, 1, 0, 0x60020000u, 1);

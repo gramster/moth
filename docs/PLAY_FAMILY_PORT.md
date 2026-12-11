@@ -4,6 +4,13 @@ Status: K66 is the only hardware-tested Moth target. Play RT and Play+ have comp
 
 ## Current verification boundary
 
+Firmware staging and installation use the board-neutral `hal_fw_update.h`
+SDK API. Moth owns SD file discovery, staging memory and progress UI; the SDK
+owns image validation and board-specific installation. The K66 updater accepts
+validated PPF images. RT and Play+ report the updater unavailable until their
+bootloader acceptance and recovery procedures have been verified. The M7
+application images do not link the K66 flash writer.
+
 | Target | Build | PlayEmu QEMU | Physical device |
 | --- | --- | --- | --- |
 | Play K66 | Packaged image | Project and sample resume, both keypad buses, all 15 knob slots, USB and DIN MIDI input/output, EVE swaps and audible PCM in QEMU | Moth baseline tested |

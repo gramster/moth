@@ -954,20 +954,20 @@ UI_SIZE static int u4_settings_fw_stage(void *user, const char *path,
                                         char *summary, size_t sum_cap,
                                         char *err_out, size_t err_cap)
 {
-    fw_image_info_t info;
-    fw_err_t err;
+    hal_fw_image_info_t info;
+    hal_fw_err_t err;
 
     (void)user;
     err = fw_update_stage_file(path, &info, u4_fw_progress, (void *)path);
     g_ui_sent_sig = 0;
-    if (err != FW_OK) {
+    if (err != HAL_FW_OK) {
         if (err_out && err_cap > 0u)
-            ui_snprintf(err_out, err_cap, "ERR: %s", fw_err_str(err));
+            ui_snprintf(err_out, err_cap, "ERR: %s", hal_fw_err_str(err));
         return -1;
     }
     if (summary && sum_cap > 0u) {
-        uint32_t kb = (info.mk66_bytes + 512u) / 1024u;
-        if (info.kind == FW_KIND_LIBPLAY) {
+        uint32_t kb = (info.image_bytes + 512u) / 1024u;
+        if (info.kind == HAL_FW_KIND_LIBPLAY_CRC) {
             ui_snprintf(summary, sum_cap, "LIBPLAY  ID %08X  %u KB",
                         (unsigned)info.app_id, (unsigned)kb);
         } else {
