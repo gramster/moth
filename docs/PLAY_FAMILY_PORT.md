@@ -137,6 +137,18 @@ The extraction and recordings stay under ignored `build/`. This verifies the
 package round trip and emulated application behavior, while leaving physical
 update acceptance and recovery open.
 
+A fresh package check with the owner-supplied Play 1.6.0 and Play+ 1.3.0
+updates found the same M7 Intel HEX record kinds in stock and Moth streams:
+data (`00`), extended linear address (`04`), start address (`05`) and EOF
+(`01`). Both stock and generated M7 application streams contain contiguous
+data from their board-specific origins. The generated RT stream ends at
+`0x600cb8bc` (702,652 bytes), versus stock RT's `0x600d9064`; the generated
+Play+ stream ends at `0x600db92c` (702,764 bytes), versus stock Play+'s
+`0x60190a64`. The RT candidate carries the stock K66 stream unchanged. Both
+freshly extracted Moth images passed the full PlayEmu project, controls, USB
+MIDI, display and audio gates. These structural comparisons do not model the
+stock updater or bootloader, so they do not prove acceptance on a device.
+
 The M7 linker now places `Reset_Handler` immediately after its 1 KiB vector
 table and asserts that it stays in the first 4 KiB of the image. The current
 RT and Play+ reset vectors are `0x60020401` and `0x60030401`; the earlier
