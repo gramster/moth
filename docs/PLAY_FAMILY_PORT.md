@@ -1,6 +1,6 @@
 # Play-family port of Moth
 
-Status: K66 is the only hardware-tested Moth target. Play RT and Play+ have complete development images that boot in PlayEmu QEMU with a serialized Moth project. Three physical RT Play custom-image attempts have returned to emergency recovery; normal stock boot was restored after each. Play+ has not been tried on hardware. This plan keeps the targets distinct because they have different application origins and potentially different board wiring.
+Status: K66 is the only hardware-tested Moth target. Play RT and Play+ have complete development images that boot in PlayEmu QEMU with a serialized Moth project. Four physical RT Play custom-image attempts have returned to emergency recovery; normal stock boot was restored after each. Play+ has not been tried on hardware. This plan keeps the targets distinct because they have different application origins and potentially different board wiring.
 
 ## Current verification boundary
 
@@ -111,8 +111,8 @@ SDK commit `7a0352e` now disables the inherited WDOG1, WDOG2 and RTWDOG and
 stops SysTick in the shared M7 startup, before data initialization. The
 original stock RT reset entry calls its watchdog initializer at
 `0x6002e258` before copying data. With the updated SDK, the RT and Play+
-memory probes and both full Moth integration gates pass in PlayEmu. This
-That startup revision alone has not established a physical boot. The stock RT application passes
+memory probes and both full Moth integration gates pass in PlayEmu. That
+startup revision alone has not established a physical boot. The stock RT application passes
 the selected filename to the bootloader through `/Firmware/_fwinfo` and
 resets; the supplied PPF starts at `0x60020000` and omits the bootloader's
 validation code. A device-specific CRC or signature rule therefore remains
@@ -137,8 +137,16 @@ named sources through 173, and moves Moth's reset to `0x60020301`. The
 packaged RT image and full Play+ app pass their QEMU gates with this change.
 The current offline package has SHA-256
 `40f03e4394f047fb4b2a885e80750d60ee689da10df38541fddbbc8e8e154ef0`.
-It has not been flashed. Bootloader acceptance of the reset location and
-other first-kilobyte fields remains unknown.
+The device owner flashed this exact hash; it also returned to emergency
+recovery, and stock firmware booted normally afterward. The combined PPF
+structure matches stock: byte-identical K66 stream, identical RT record
+positions and lengths, valid checksums, and one updated RT start record.
+This rules out a missing K66 companion or different HEX record structure as
+the immediate cause. The RT bootloader's image acceptance rules remain
+unknown. Tracker CE's i.MX build emits a plain Intel HEX `.ptf` directly
+with `objcopy`, without an application signing or CRC step, and passes the
+selected filename to its bootloader via `/Firmware/_fwinfo`; its bootloader
+rules have not been shown to match Play's.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
