@@ -5,7 +5,8 @@
 
 #include <string.h>
 
-#if !defined(FW_UPDATE_PURE_ONLY)
+#if !defined(FW_UPDATE_PURE_ONLY) && \
+    !defined(LIBPLAY_BOARD_RT) && !defined(LIBPLAY_BOARD_PLUS)
 #include "composer_internal.h"
 #if defined(__arm__) && !defined(SIM_BUILD)
 #include "mk66_regs.h"
@@ -77,6 +78,7 @@ const char *fw_err_str(fw_err_t err)
     case FW_ERR_BAD_FCFG:  return "BAD FLASH CONFIG";
     case FW_ERR_BAD_VECT:  return "EMPTY VECTOR TABLE";
     case FW_ERR_FLASH:     return "FLASH WRITE ERR";
+    case FW_ERR_UNSUPPORTED: return "UPDATER UNAVAILABLE";
     default:               return "UNKNOWN ERROR";
     }
 }
@@ -270,6 +272,33 @@ fw_err_t fw_ppf_finish(fw_ppf_parser_t *p, fw_image_info_t *out)
  * Board / Simulator SD scanning, staging, and SRAM-resident FTFE flasher
  * ======================================================================== */
 #if !defined(FW_UPDATE_PURE_ONLY)
+
+#if defined(LIBPLAY_BOARD_RT) || defined(LIBPLAY_BOARD_PLUS)
+
+/* The K66 FTFE path must never be linked into an RT/Play+ image. The stock
+ * FlexSPI update contract and recovery path have not been validated yet. */
+int fw_update_scan(fw_file_entry_t *out, int cap, const char **dir_out)
+{
+    (void)out;
+    (void)cap;
+    if (dir_out) *dir_out = "";
+    return 0;
+}
+
+fw_err_t fw_update_stage_file(const char *path, fw_image_info_t *info,
+                              void (*progress_cb)(int pct, void *user),
+                              void *user)
+{
+    (void)path;
+    (void)info;
+    (void)progress_cb;
+    (void)user;
+    return FW_ERR_UNSUPPORTED;
+}
+
+int fw_update_flash_staged(void) { return -1; }
+
+#else
 
 /* 708 KiB SDRAM staging buffer in unused tail of .project_bss (1.62 MiB free
  * between _eproject_bss and SAMPLE).  Never touches the user's project/samples
@@ -521,4 +550,5 @@ UI_SIZE int fw_update_flash_staged(void)
 #endif
 }
 
+#endif /* K66 updater */
 #endif /* !FW_UPDATE_PURE_ONLY */

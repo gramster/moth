@@ -44,7 +44,8 @@ typedef enum {
     FW_ERR_BAD_RESET,
     FW_ERR_BAD_FCFG,
     FW_ERR_BAD_VECT,
-    FW_ERR_FLASH
+    FW_ERR_FLASH,
+    FW_ERR_UNSUPPORTED
 } fw_err_t;
 
 typedef enum {

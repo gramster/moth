@@ -106,6 +106,21 @@ VPATH := . $(ROOT) $(ROOT)/engine $(ROOT)/engine/engines $(ROOT)/seq \
 
 APP_OBJ := $(patsubst $(ROOT)/%.c,$(LPB)/composer/%.o,$(APP_SRC))
 
+# Compile-only gate for M7 source portability while the RT/Play+ HAL and
+# composer link are still being ported. Invoke with LPB=build/lp_imx,
+# Cortex-M7 CPUFLAGS and EXTRA_CFLAGS=-DLIBPLAY_BOARD_RT or _PLUS.
+app-objects: $(APP_OBJ)
+.PHONY: app-objects
+m7-compile-rt:
+	$(MAKE) app-objects LPB=build/lp_m7_rt \
+		CPUFLAGS='-mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard' \
+		EXTRA_CFLAGS=-DLIBPLAY_BOARD_RT
+m7-compile-plus:
+	$(MAKE) app-objects LPB=build/lp_m7_plus \
+		CPUFLAGS='-mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard' \
+		EXTRA_CFLAGS=-DLIBPLAY_BOARD_PLUS
+.PHONY: m7-compile-rt m7-compile-plus
+
 # Flash budget (app window 0xB1000): UI-only code is not on the audio or
 # sequencer path, so it builds for size.  Engine, FX, seq, model and main.c
 # (audio callback) keep -O3; the DSP cycle limits assume it.  The app_*.c

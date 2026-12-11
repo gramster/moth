@@ -3,6 +3,7 @@
 .DEFAULT_GOAL := all
 ROOT := ../..
 SDK := $(ROOT)/sdk
+-include $(ROOT)/config.mk
 CROSS ?= arm-none-eabi-
 CC := $(CROSS)gcc
 OBJCOPY := $(CROSS)objcopy
@@ -35,3 +36,27 @@ check: all
 	python3 $(SDK)/tools/check_board_probes.py --qemu $(PLAYEMU_QEMU) \
 		--images build --extra 62
 .PHONY: check
+
+# Candidate full Moth pool layout and production-style M7 startup.
+IMX_APP_LINKER := $(ROOT)/apps/composer/app_imx.ld
+MEMORY_SOURCES := $(SDK)/libplay/boards/imx/startup_app.S memory.c
+build/memory/probe-rt.elf: $(MEMORY_SOURCES) $(IMX_APP_LINKER)
+	@mkdir -p build/memory
+	$(CC) $(CFLAGS) -DLIBPLAY_BOARD_RT -nostdlib \
+		-Wl,--gc-sections,--defsym=APP_ORIGIN=0x60020000,--defsym=APP_FLASH_LENGTH=0x1e0000 \
+		-T $(IMX_APP_LINKER) $(MEMORY_SOURCES) -lgcc -o $@
+build/memory/probe-plus.elf: $(MEMORY_SOURCES) $(IMX_APP_LINKER)
+	@mkdir -p build/memory
+	$(CC) $(CFLAGS) -DLIBPLAY_BOARD_PLUS -nostdlib \
+		-Wl,--gc-sections,--defsym=APP_ORIGIN=0x60030000,--defsym=APP_FLASH_LENGTH=0x1d0000 \
+		-T $(IMX_APP_LINKER) $(MEMORY_SOURCES) -lgcc -o $@
+build/memory/probe-%.bin: build/memory/probe-%.elf
+	$(OBJCOPY) -j .isr_vector -j .text -j .ramfunc -j .ramfunc_hi \
+		-j .data -O binary --gap-fill 0xFF $< $@
+memory-probes: build/memory/probe-rt.bin build/memory/probe-plus.bin
+.PHONY: memory-probes
+memory-check: memory-probes
+	@test -x $(PLAYEMU_QEMU) || { echo "Set PLAYEMU_QEMU to a built PlayEmu QEMU" >&2; exit 2; }
+	python3 $(SDK)/tools/check_board_probes.py --qemu $(PLAYEMU_QEMU) \
+		--images build/memory --extra 127
+.PHONY: memory-check
