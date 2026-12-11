@@ -1,6 +1,6 @@
 # Play-family port of Moth
 
-Status: K66 is the only hardware-tested Moth target. Play RT and Play+ have complete development images that boot in PlayEmu QEMU with a serialized Moth project. The first physical RT Play update attempt with Moth failed to boot; Play+ has not been tried on hardware. This plan keeps the targets distinct because they have different application origins and potentially different board wiring.
+Status: K66 is the only hardware-tested Moth target. Play RT and Play+ have complete development images that boot in PlayEmu QEMU with a serialized Moth project. Physical RT Play updates with Moth and a separate display diagnostic both failed to boot; stock-only recovery worked after each. Play+ has not been tried on hardware. This plan keeps the targets distinct because they have different application origins and potentially different board wiring.
 
 ## Current verification boundary
 
@@ -92,11 +92,19 @@ candidate on hardware. The user subsequently confirmed that stock firmware
 boots normally. Automatic emergency reflash occurred; a recessed-reset
 recovery was not needed. The exact stock-restoration steps were not recorded.
 
-A separate, small RT display diagnostic is available in
-`../play-ce/hal-diagnostic/play-rt`. It uses the same dual-stream SDK
-packager, preserves stock K66 bytes, pads the RT stream to the stock extent,
-and avoids Moth's SDRAM, SD and audio initialization. It is an untested
-hardware probe to distinguish custom-image boot from later Moth startup.
+A separate, small RT display diagnostic in
+`../play-ce/hal-diagnostic/play-rt` was also flashed on the same device. It
+uses the same dual-stream SDK packager, preserves stock K66 bytes, pads the RT
+stream to the stock extent, and avoids Moth's SDRAM, SD and audio
+initialization. It too rebooted into emergency recovery without showing its
+display. Stock-only recovery then restored normal stock boot, as the device
+owner confirmed. Both failed images omit the early WDOG1, WDOG2 and RTWDOG
+handling present in Tracker CE and stock RT firmware. The K66 Moth entry
+disables its watchdog immediately, while the SDK's current M7 entry does not.
+The RT packager also re-emits RT HEX records; FreePlay's in-place patcher
+preserves the stock PPF record layout, although FreePlay's RT Play version has
+not been physically tested. These are candidate boot-path explanations, not
+identified causes. See `../play-ce/hal-diagnostic/analysis/play_rt_boot_failure.md`.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
@@ -114,9 +122,10 @@ instructions](https://polyend.com/downloads/play-plus-downloads/) both place
 the `.ppf` in `/Firmware` and select it from Firmware Update. Moth's M7
 application does not yet offer an on-device updater; after installing it, the
 recessed-reset path would be the documented way back to stock. The manuals
-establish a procedure, not successful recovery on either physical M7 board
-or acceptance of a Moth-generated image. Verify a stock-to-stock emergency
-restore on each board before a Moth install attempt, and keep the SDK's M7
+establish a procedure, not acceptance of a Moth-generated image. Stock-only
+recovery succeeded on the physical RT Play after both failed custom-image
+attempts; Play+ recovery is still untested. Verify a stock-to-stock emergency
+restore on Play+ before a Moth install attempt, and keep the SDK's M7
 `hal_fw_update_available()` false until acceptance and recovery are observed.
 
 `make -C apps/composer display-parity-integration` additionally turns the
