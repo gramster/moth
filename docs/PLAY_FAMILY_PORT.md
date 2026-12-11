@@ -1,6 +1,18 @@
 # Play-family port of Moth
 
-Status: K66 is the only hardware-tested Moth target. Play RT and Play+ are port targets; no RT image from this repository is ready to install. This plan keeps those targets distinct because they have different application origins and potentially different board wiring.
+Status: K66 is the only hardware-tested Moth target. Play RT and Play+ have complete development images that boot in PlayEmu QEMU with a serialized Moth project; neither has an installable image or physical validation. This plan keeps the targets distinct because they have different application origins and potentially different board wiring.
+
+## Current verification boundary
+
+| Target | Build | PlayEmu QEMU | Physical device |
+| --- | --- | --- | --- |
+| Play K66 | Packaged image | Existing boot reaches SPI, but no EVE frame snapshot yet | Moth baseline tested |
+| Play RT | Linked development ELF and raw binary | Project resume, Shift input, EVE swaps, audio DMA; standalone SDK peripheral probes | Untested |
+| Play+ | Linked development ELF and raw binary | Project resume, Shift input, EVE swaps, audio DMA; standalone SDK peripheral probes | Untested |
+
+`make -C apps/composer m7-integration-rt` and `m7-integration-plus` run the M7 application in PlayEmu QEMU. The host build of `tools/make_qemu_project.c` only creates a project fixture with Moth's production serializer; it does not run Moth's host simulator. The QEMU image mounts a disposable FAT32 card under ignored `build/` and never copies factory SD content into git.
+
+The M7 control mux pin route has stock pin-mux support, but channel order, knob direction, and the extra Play+ button still need physical confirmation. QEMU accepts pointer event commands in the current headless knob probe without showing a changed ADC sample, so the full-app knob path is not yet an integration pass. The M7 firmware update container and safe recovery procedure also remain unknown.
 
 ## Current contracts
 
@@ -20,7 +32,9 @@ The RT/Play+ values above come from the local Play HAL and stock-image analyses 
 4. **Moth application integration.** Keep board selection, register access, physical memory ranges, and device startup in moth-sdk so the Moth application builds from shared source on all boards. Keep Moth's session, project, sample, and hot-code allocations in its own linker scripts. Move direct K66 register and address assumptions out of `apps/composer` and expose reusable SDK operations for CPU meters, boot/fault records, USB transport, and firmware updates. A Moth image on RT must never call K66 FTFE or USB registers.
 5. **Verification.** Preserve the K66 host and hardware behavior. Build a complete Moth image for each board, check vector/reset address and RAM/flash ranges, and boot each in PlayEmu with an SD project and visible UI. Exercise pads, encoders, audio and MIDI through the emulator. Compare physical behavior only after a recovery method is established for each board; emulator success alone is not hardware validation.
 
-## First executable gates
+## Development milestones
+
+The entries below record the bring-up sequence. Later gates supersede earlier statements that a backend or full M7 link was still pending; the current verification boundary above is authoritative.
 
 - The current Moth K66 build is the baseline. A complete Arm GNU toolchain is required: Homebrew's `arm-none-eabi-gcc` 16.2 installation here lacks newlib headers. The local 15.3 toolchain now links after size-optimizing the infrequent command handler; `check_ramfunc.py` passes and `make -C apps/composer image` packages the K66 image. This is a build check, not a replacement for hardware timing measurements.
 - The Moth SDK submodule was initialized locally from `../moth-sdk` for integration builds. Its public `.gitmodules` URL remains the upstream SDK repository; after SDK changes, update the submodule gitlink to the published SDK commit.

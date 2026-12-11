@@ -1,10 +1,10 @@
 LIBPLAY_DIR ?= ../../sdk
 ROOT := ../..
-# The composer image and linker script still target the MK66. Keep the M7
-# keypad probes separate until the full RT/Play+ runtime and image layout land.
+# The default packaged image remains K66-only. The explicit M7 targets below
+# build and exercise development images with PlayEmu QEMU.
 BOARD ?= k66
 ifneq ($(BOARD),k66)
-$(error apps/composer supports BOARD=k66 only; use apps/port_probe for RT/Play+ bring-up)
+$(error apps/composer packages BOARD=k66 only; use m7-integration-rt or m7-integration-plus for QEMU development)
 endif
 # The app's own source folders (see README.md in this directory).  Headers
 # are included by bare name, so every folder is on the include path.
@@ -120,9 +120,8 @@ $(LP_IMX_MIDI_OBJ): $(LIBPLAY_DIR)/$(LP_IMX_MIDI_PORT_SRC)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -DHAL_USB_MIDI=1 -c $< -o $@
 
-# Compile-only gate for M7 source portability while the RT/Play+ HAL and
-# composer link are still being ported. Invoke with LPB=build/lp_imx,
-# Cortex-M7 CPUFLAGS and EXTRA_CFLAGS=-DLIBPLAY_BOARD_RT or _PLUS.
+# Compile-only gate for M7 source portability. The link and PlayEmu integration
+# targets below exercise complete development images.
 app-objects: $(APP_OBJ)
 .PHONY: app-objects
 m7-compile-rt:
