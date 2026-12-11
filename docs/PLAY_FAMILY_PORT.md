@@ -82,14 +82,15 @@ On 2026-12-11, the first physical RT Play attempt used
 `PolyendPlay_MothRT.ppf` (SHA-256
 `a65d67c42f1139403e04a979e61995c17e962305d6047cfc746c2a4868c42eb5`).
 The file appeared in the stock update menu after adopting the
-`PolyendPlay` filename prefix. The device flashed, then repeatedly displayed
+`PolyendPlay` filename prefix. The device flashed, rebooted directly into
+emergency reflash without a reset-button press, then repeatedly displayed
 “Insert SD card containing a valid firmware file” and flashed again. No Moth
 boot was observed. The same PPF's K66 stream matches stock byte for byte;
 PlayEmu extracts and boots its RT stream, so the cause remains in the
 physical update/boot path or a hardware dependency. Do not retry this
 candidate on hardware. The user subsequently confirmed that stock firmware
-boots normally. The exact recovery steps and whether the recessed-reset
-procedure succeeded were not recorded.
+boots normally. Automatic emergency reflash occurred; a recessed-reset
+recovery was not needed. The exact stock-restoration steps were not recorded.
 
 A separate, small RT display diagnostic is available in
 `../play-ce/hal-diagnostic/play-rt`. It uses the same dual-stream SDK
