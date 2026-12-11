@@ -10,7 +10,7 @@ Status: K66 is the only hardware-tested Moth target. Play RT and Play+ are port 
 | Play RT | i.MX RT1062 / Cortex-M7 | `0x60020000` | two 16 MiB SEMC banks at `0x80000000`, `0x81000000` in stock image |
 | Play+ | i.MX RT1062 / Cortex-M7 | `0x60030000` | same two-bank address layout in stock image |
 
-The RT/Play+ values above come from the local Play HAL and stock-image analyses in `../play-ce/hal-diagnostic/analysis/`; they are evidence for a port, not proof that a Moth image boots on either physical board. The current SDK (`../moth-sdk`) and `apps/composer/app.ld` are K66-specific. In particular, Moth places its vector table and flash configuration at zero, its USB BDT and hot code in K66 SRAM_L, and 32 MiB of application pools in K66 SDRAM. Moving compiler flags alone cannot create an RT image.
+The RT/Play+ values above come from the local Play HAL and stock-image analyses in `../play-ce/hal-diagnostic/analysis/`; they are evidence for a port, not proof that a Moth image boots on either physical board. The SDK has M7 probes and input backends, but its production runtime and `apps/composer/app.ld` are K66-specific. In particular, Moth places its vector table and flash configuration at zero, its USB BDT and hot code in K66 SRAM_L, and 32 MiB of application pools in K66 SDRAM. Moving compiler flags alone cannot create an RT image.
 
 ## Required implementation
 
