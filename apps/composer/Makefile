@@ -126,12 +126,10 @@ app-objects: $(APP_OBJ)
 .PHONY: app-objects
 m7-compile-rt:
 	$(MAKE) app-objects LPB=build/lp_m7_rt \
-		CPUFLAGS='-mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard' \
-		EXTRA_CFLAGS=-DLIBPLAY_BOARD_RT
+		CPUFLAGS='$(LP_IMX_CPUFLAGS)' EXTRA_CFLAGS=$(LP_IMX_RT_CFLAGS)
 m7-compile-plus:
 	$(MAKE) app-objects LPB=build/lp_m7_plus \
-		CPUFLAGS='-mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard' \
-		EXTRA_CFLAGS=-DLIBPLAY_BOARD_PLUS
+		CPUFLAGS='$(LP_IMX_CPUFLAGS)' EXTRA_CFLAGS=$(LP_IMX_PLUS_CFLAGS)
 .PHONY: m7-compile-rt m7-compile-plus
 
 # Combine the real app and all i.MX SDK objects. This catches duplicate
@@ -143,12 +141,10 @@ m7-relocatable: $(LPB)/composer.partial.o
 .PHONY: m7-relocatable
 m7-relocatable-rt:
 	$(MAKE) m7-relocatable LPB=build/lp_m7_rt \
-		CPUFLAGS='-mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard' \
-		EXTRA_CFLAGS=-DLIBPLAY_BOARD_RT
+		CPUFLAGS='$(LP_IMX_CPUFLAGS)' EXTRA_CFLAGS=$(LP_IMX_RT_CFLAGS)
 m7-relocatable-plus:
 	$(MAKE) m7-relocatable LPB=build/lp_m7_plus \
-		CPUFLAGS='-mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard' \
-		EXTRA_CFLAGS=-DLIBPLAY_BOARD_PLUS
+		CPUFLAGS='$(LP_IMX_CPUFLAGS)' EXTRA_CFLAGS=$(LP_IMX_PLUS_CFLAGS)
 .PHONY: m7-relocatable-rt m7-relocatable-plus
 
 # Full M7 link gate. This produces an ELF at each board's application origin;
@@ -163,14 +159,12 @@ m7-link: $(LPB)/composer.elf
 .PHONY: m7-link
 m7-link-rt:
 	$(MAKE) m7-link LPB=build/lp_m7_rt \
-		CPUFLAGS='-mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard' \
-		EXTRA_CFLAGS=-DLIBPLAY_BOARD_RT \
-		M7_ORIGIN=0x60020000 M7_FLASH_LENGTH=0x1e0000
+		CPUFLAGS='$(LP_IMX_CPUFLAGS)' EXTRA_CFLAGS=$(LP_IMX_RT_CFLAGS) \
+		M7_ORIGIN=$(LP_IMX_RT_APP_ORIGIN) M7_FLASH_LENGTH=$(LP_IMX_RT_FLASH_LENGTH)
 m7-link-plus:
 	$(MAKE) m7-link LPB=build/lp_m7_plus \
-		CPUFLAGS='-mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard' \
-		EXTRA_CFLAGS=-DLIBPLAY_BOARD_PLUS \
-		M7_ORIGIN=0x60030000 M7_FLASH_LENGTH=0x1d0000
+		CPUFLAGS='$(LP_IMX_CPUFLAGS)' EXTRA_CFLAGS=$(LP_IMX_PLUS_CFLAGS) \
+		M7_ORIGIN=$(LP_IMX_PLUS_APP_ORIGIN) M7_FLASH_LENGTH=$(LP_IMX_PLUS_FLASH_LENGTH)
 .PHONY: m7-link-rt m7-link-plus
 
 # Offline update-format candidates. The SDK packager checks the ELF origin,

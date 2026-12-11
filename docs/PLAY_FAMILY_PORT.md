@@ -11,6 +11,10 @@ validated PPF images. RT and Play+ report the updater unavailable until their
 bootloader acceptance and recovery procedures have been verified. The M7
 application images do not link the K66 flash writer.
 
+Moth's M7 build targets now read CPU flags, board defines, application origins
+and flash-window lengths from the SDK source manifest. Moth keeps its own
+linker pool partitions and application policy.
+
 | Target | Build | PlayEmu QEMU | Physical device |
 | --- | --- | --- | --- |
 | Play K66 | Packaged image | Project and sample resume, both keypad buses, all 15 knob slots, USB and DIN MIDI input/output, EVE swaps and audible PCM in QEMU | Moth baseline tested |
