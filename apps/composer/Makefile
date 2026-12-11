@@ -175,12 +175,12 @@ m7-package-rt: m7-link-rt
 	$(PYTHON) $(LIBPLAY_DIR)/tools/make_m7_image.py --board rt \
 		--elf build/lp_m7_rt/composer.elf --input build/lp_m7_rt/composer.bin \
 		$(if $(RT_STOCK_PPF),--stock-play-ppf "$(RT_STOCK_PPF)") \
-		--output build/lp_m7_rt/moth-rt-offline.ppf
+		--output build/lp_m7_rt/PolyendPlay_MothRT.ppf
 m7-package-plus: m7-link-plus
 	$(OBJCOPY) -O binary build/lp_m7_plus/composer.elf build/lp_m7_plus/composer.bin
 	$(PYTHON) $(LIBPLAY_DIR)/tools/make_m7_image.py --board plus \
 		--elf build/lp_m7_plus/composer.elf --input build/lp_m7_plus/composer.bin \
-		--output build/lp_m7_plus/moth-plus-offline.ppf
+		--output build/lp_m7_plus/PlayPlus_Moth.ppf
 .PHONY: m7-package-rt m7-package-plus
 
 # Verify the packaged HEX using PlayEmu's independent extractor, then boot the
@@ -189,7 +189,7 @@ PLAYEMU_PPF_EXTRACT ?= $(ROOT)/../playemu/.build/ppf-extract
 m7-package-integration-rt: m7-package-rt $(ROOT)/build/qemu-project.img
 	@test -n "$(RT_STOCK_PPF)" || { echo "RT_STOCK_PPF is required for the dual-stream integration gate"; exit 1; }
 	@mkdir -p build/lp_m7_rt/package-extract
-	$(PLAYEMU_PPF_EXTRACT) build/lp_m7_rt/moth-rt-offline.ppf build/lp_m7_rt/package-extract
+	$(PLAYEMU_PPF_EXTRACT) build/lp_m7_rt/PolyendPlay_MothRT.ppf build/lp_m7_rt/package-extract
 	cmp build/lp_m7_rt/composer.bin build/lp_m7_rt/package-extract/play-rt.bin
 	$(PYTHON) $(ROOT)/tools/check_m7_integration.py \
 		--qemu $(PLAYEMU_QEMU) --nm $(CROSS)nm --machine play-rt \
@@ -198,7 +198,7 @@ m7-package-integration-rt: m7-package-rt $(ROOT)/build/qemu-project.img
 		--sd-card $(ROOT)/build/qemu-project.img
 m7-package-integration-plus: m7-package-plus $(ROOT)/build/qemu-project.img
 	@mkdir -p build/lp_m7_plus/package-extract
-	$(PLAYEMU_PPF_EXTRACT) build/lp_m7_plus/moth-plus-offline.ppf build/lp_m7_plus/package-extract
+	$(PLAYEMU_PPF_EXTRACT) build/lp_m7_plus/PlayPlus_Moth.ppf build/lp_m7_plus/package-extract
 	cmp build/lp_m7_plus/composer.bin build/lp_m7_plus/package-extract/play-plus.bin
 	$(PYTHON) $(ROOT)/tools/check_m7_integration.py \
 		--qemu $(PLAYEMU_QEMU) --nm $(CROSS)nm --machine play-plus \

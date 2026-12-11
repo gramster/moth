@@ -211,8 +211,12 @@ make -C apps/composer din-integration-plus
 make -C apps/composer plus-direct-button-integration
 ```
 
-For offline M7 update-format inspection, run `make -C apps/composer m7-package-rt m7-package-plus`. These files are not cleared for hardware
-installation; bootloader acceptance and recovery still require validation.
+For offline M7 update-format inspection, run `make -C apps/composer m7-package-rt m7-package-plus`. The outputs are
+`build/lp_m7_rt/PolyendPlay_MothRT.ppf` and
+`build/lp_m7_plus/PlayPlus_Moth.ppf` below `apps/composer/`. The stock update
+menus filter by product filename prefix, so keep these names when copying
+them to `/Firmware` on the SD card. Menu visibility alone does not establish
+bootloader acceptance; physical update and recovery still require validation.
 
 The optional integration targets use Moth's production serializer to make a
 synthetic project under ignored `build/`, then boot that card in PlayEmu. They

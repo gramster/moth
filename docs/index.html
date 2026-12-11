@@ -266,7 +266,7 @@
     }
     if (d.vendorId === VID && d.productId === PID) {
       if (bcd === 0x200 && d.deviceClass === 0xEF) {
-        return { chip: "imx", why: `Official firmware reporting USB ${bcdTxt}, class 0xEF: this is a Play Rev 2 (i.MX RT). Moth does not run on it.` };
+        return { chip: "imx", why: `Official firmware reporting USB ${bcdTxt}, class 0xEF: this is a Play Rev 2 (i.MX RT). This WebHID flasher supports only the MK66 Play; use the RT Play's on-device firmware menu for RT update testing.` };
       }
       const appMode = ifc.includes(0x02) && ifc.includes(0x01);
       if (bcd === 0x110 && d.deviceClass === 0x00 && appMode) {
