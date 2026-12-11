@@ -275,7 +275,7 @@ UI_SIZE static int ui_font_range_ok(const ui_font_t *f)
 
     if (!f || f->total_bytes < 148u) return 0;
     end = f->ram_g_base + (uint32_t)f->total_bytes;
-    if (end > 0x00100000u) return 0;
+    if (end > HAL_EVE_DUMP_RAMG_SIZE) return 0;
     if (f->ram_g_base < snap_end && end > HAL_DISPLAY_SNAP_ADDR) return 0;
     return 1;
 }
@@ -378,7 +378,7 @@ void ui_fonts_load(void)
     g_font_bad_mask = 0;
     memset(g_font_rc, 0xFF, sizeof g_font_rc);   /* -1 for every slot */
 
-    _Static_assert(HAL_DISPLAY_SNAP_ADDR + HAL_DISPLAY_SNAP_BYTES <= 0x00100000u,
+    _Static_assert(HAL_DISPLAY_SNAP_ADDR + HAL_DISPLAY_SNAP_BYTES <= HAL_EVE_DUMP_RAMG_SIZE,
                    "snapshot buffer outside RAM_G");
     for (i = 0; i < UI_FONT_COUNT; i++) {
         const ui_font_t *f = &ui_fonts[i];
@@ -638,9 +638,10 @@ UI_SIZE static void ui_capture_liquid_dl(void)
     if (n > sizeof g_dl_dump) n = sizeof g_dl_dump;
     n &= ~3u;
     if (n == 0) return;
-    hal_display_read_ramg(0x00300000u, g_dl_dump, n);
-    g_dl_words = n / 4u;
-    g_dl_page = (uint32_t)g_ui_page;
+    if (hal_eve_dump_read(HAL_EVE_DUMP_RAMDL_BASE, g_dl_dump, n) == 0) {
+        g_dl_words = n / 4u;
+        g_dl_page = (uint32_t)g_ui_page;
+    }
 }
 
 __attribute__((unused)) static void ui_font_status_draw(ui_dl_t *dl, const ui_theme_t *t)
