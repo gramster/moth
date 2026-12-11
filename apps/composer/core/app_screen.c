@@ -251,12 +251,6 @@ static uint8_t g_ui_font_block[UI_FONT_BLOCK_BYTES]
 
 int g_ui_ok;
 uint32_t g_ui_sig;
-uint32_t g_dl_words;
-uint32_t g_dl_page;
-static int g_dl_last_page = -1;
-/* Main-loop only (0x4D dump): SDRAM keeps SRAM for the reverb's short lines. */
-uint32_t g_dl_dump[1024] __attribute__((section(".sdram_bss"), aligned(16)));
-
 int32_t g_font_rc[UI_FONT_COUNT];
 uint32_t g_font_retries;
 uint32_t g_font_failures;
@@ -427,7 +421,7 @@ void ui_fonts_load(void)
 
 #define BT_STR_SLOTS 64
 #define BT_STR_LEN 72
-/* UI string scratch, main loop only: SDRAM (see g_dl_dump). */
+/* UI string scratch, main loop only: SDRAM keeps SRAM for the audio engine. */
 static char g_bt_str[BT_STR_SLOTS][BT_STR_LEN] __attribute__((section(".sdram_bss"), aligned(16)));
 static int g_bt_str_n;
 
@@ -630,19 +624,6 @@ UI_SIZE static uint32_t bt_ui_sig(void)
     return h;
 }
 
-
-UI_SIZE static void ui_capture_liquid_dl(void)
-{
-    uint32_t n = hal_eve_read_reg(0x302100u);  /* REG_CMD_DL */
-
-    if (n > sizeof g_dl_dump) n = sizeof g_dl_dump;
-    n &= ~3u;
-    if (n == 0) return;
-    if (hal_eve_dump_read(HAL_EVE_DUMP_RAMDL_BASE, g_dl_dump, n) == 0) {
-        g_dl_words = n / 4u;
-        g_dl_page = (uint32_t)g_ui_page;
-    }
-}
 
 __attribute__((unused)) static void ui_font_status_draw(ui_dl_t *dl, const ui_theme_t *t)
 {
@@ -1039,11 +1020,6 @@ UI_SIZE static void u1_build_shift_map(void)
 UI_SIZE void ui_build(void)
 {
     uint32_t now = hal_millis();
-
-    if (g_ui_page == BT_PAGE_LIQUID_FX && g_dl_last_page == BT_PAGE_LIQUID_FX)
-        ui_capture_liquid_dl();
-    g_dl_last_page = g_ui_page;
-
 
     bt_takeover_tick(&g_bt_takeover, now);
     (void)bt_takeover_should_draw(&g_bt_takeover, now, true);

@@ -51,11 +51,11 @@ byte for byte in QEMU. This checks visible application output for the tested
 UI state; other screens and physical panel behavior remain separate checks.
 
 The M7 SDK now implements the general EVE dump read for RAM_G, RAM_DL and
-registers. Moth's LIQUID page uses it to capture the previous display list;
-the former RAM_G-only call rejected RAM_DL addresses on RT and Play+. The
-RT/Play+ EVE probes check a RAM_DL word and an out-of-range read, and all
-three composer targets link with the shared page source. A full LIQUID-page
-visual comparison remains open.
+registers. RT/Play+ probes check a RAM_DL word and an out-of-range read.
+Moth's old display-list capture was unreachable (`g_ui_page` is never changed
+from its initial REST value), so that raw EVE access and its unused SDRAM
+buffer were removed from the app. The active LIQUID insert UI uses the shared
+FX board; its visual behavior still needs broader page coverage.
 
 The separate `din-integration-k66`, `din-integration-rt` and `din-integration-plus` gates boot the full Moth app with an emulated UART and a serialized project. They send CC7 over DIN and verify a track level change, then check MIDI Start, Clock, and Stop bytes after panel Play/Stop. This establishes the app-to-SDK UART path in QEMU; physical jack wiring, polarity, and timing remain untested on RT Play and Play+.
 

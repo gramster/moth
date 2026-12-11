@@ -453,9 +453,6 @@ extern volatile uint32_t g_voices_peak;
 /* screen telemetry read by main() */
 extern int g_ui_ok;
 extern uint32_t g_ui_sig;
-extern uint32_t g_dl_words;
-extern uint32_t g_dl_page;
-extern uint32_t g_dl_dump[1024];
 extern int32_t g_font_rc[UI_FONT_COUNT];
 extern uint32_t g_font_retries;
 extern uint32_t g_font_failures;
