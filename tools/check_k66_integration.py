@@ -11,7 +11,8 @@ import time
 import wave
 from pathlib import Path
 
-from check_m7_integration import check_knobs, memory, pointer, reply, symbol_address
+from check_m7_integration import (check_knobs, check_pads, memory, pointer,
+                                  reply, symbol_address)
 
 
 def main():
@@ -32,6 +33,12 @@ def main():
                                        r"^([0-9a-f]+) 00000040 B g_u1_trk_base_vol$")
     knob_addr = symbol_address(args.nm, args.elf.resolve(),
                                r"^([0-9a-f]+) 0000001e b raw_a$")
+    mode_addr = symbol_address(args.nm, args.elf.resolve(),
+                               r"^([0-9a-f]+) [0-9a-f]+ B g_u1$")
+    track_addr = symbol_address(args.nm, args.elf.resolve(),
+                                r"^([0-9a-f]+) 00000004 B g_track$")
+    keypad_status_addr = symbol_address(args.nm, args.elf.resolve(),
+                                        r"^([0-9a-f]+) 00000034 b kp$")
     log = args.image.with_suffix(".integration.log").resolve()
     recording = args.image.with_suffix(".integration.wav").resolve()
     socket_path = args.image.with_suffix(".integration.sock").resolve()
@@ -94,6 +101,9 @@ def main():
             time.sleep(.1)
         if volume_zero != 0.0 or volume_full != 1.0:
             raise RuntimeError(f"K66 USB CC7 volume {volume_zero} -> {volume_full}")
+        check_pads(proc, mode_addr, status_addr, track_addr, "play-k66")
+        if int.from_bytes(memory(proc, keypad_status_addr + 12, 4), "little") < 8:
+            raise RuntimeError("K66 keypad status did not count pad events")
         check_knobs(proc, knob_addr, "play-k66")
         pointer(proc, 340, 410)
         for down in (True, False):

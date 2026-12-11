@@ -86,6 +86,57 @@ def check_knobs(proc, raw_a_addr, machine):
             time.sleep(.05)
 
 
+def check_pads(proc, mode_addr, status_addr, track_addr, machine):
+    # Both TCA8418 buses feed the same app event queue: grid pads use the
+    # left bus; track columns 16/17 use the right bus.
+    pad_x = [127, 232, 336, 440, 544, 649, 753, 857, 961, 1065,
+             1170, 1274, 1373, 1477, 1581, 1685, 1790, 1894, 1998, 2102]
+    pad_y = [758, 862, 966, 1071, 1178, 1282, 1386, 1490]
+
+    def press(row, col, down):
+        pointer(proc, round((pad_x[col] + 42) * 2 / 3),
+                round((pad_y[row] + 41) * 2 / 3))
+        reply(proc, {"execute": "input-send-event", "arguments": {"events": [
+            {"type": "btn", "data": {"button": "left", "down": down}}
+        ]}})
+
+    def await_value(address, count, expected, label):
+        deadline = time.monotonic() + 3.0
+        while memory(proc, address, count) != expected:
+            if time.monotonic() >= deadline:
+                raise RuntimeError(f"{machine}: {label} did not reach {expected.hex()}")
+            time.sleep(.05)
+
+    # Enter MIX from the right bus, then toggle track 1 mute from the left
+    # grid. This verifies an app-visible result rather than only a FIFO read.
+    press(5, 19, True)
+    await_value(mode_addr, 4, (3).to_bytes(4, "little"), "MIX mode")
+    press(5, 19, False)
+    press(0, 0, True)
+    deadline = time.monotonic() + 3.0
+    while not memory(proc, status_addr, 40).startswith(b"MUTE T01 "):
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f"{machine}: left grid pad did not toggle mute")
+        time.sleep(.05)
+    first_mute = memory(proc, status_addr, 40).split(b"\0", 1)[0]
+    press(0, 0, False)
+    press(0, 0, True)
+    deadline = time.monotonic() + 3.0
+    while memory(proc, status_addr, 40).split(b"\0", 1)[0] == first_mute:
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f"{machine}: second grid tap did not restore mute")
+        time.sleep(.05)
+    press(0, 0, False)
+    press(0, 19, True)  # Restore STEP mode for the project playback check.
+    await_value(mode_addr, 4, bytes(4), "STEP mode")
+    press(0, 19, False)
+    for row, col, track in ((1, 16, 1), (0, 17, 8), (0, 16, 0)):
+        press(row, col, True)
+        await_value(track_addr, 4, track.to_bytes(4, "little"),
+                    f"right keypad track {track + 1}")
+        press(row, col, False)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--qemu", type=Path, required=True)
@@ -106,6 +157,10 @@ def main():
                                  r"^([0-9a-f]+) 0000000c b stable$")
     knob_addr = symbol_address(args.nm, elf,
                                r"^([0-9a-f]+) 0000001e b raw_a$")
+    mode_addr = symbol_address(args.nm, elf,
+                               r"^([0-9a-f]+) [0-9a-f]+ B g_u1$")
+    track_addr = symbol_address(args.nm, elf,
+                                r"^([0-9a-f]+) 00000004 B g_track$")
     encoder_addr = symbol_address(args.nm, elf,
                                   r"^([0-9a-f]+) 00000004 b click_count$")
     playing_addr = symbol_address(args.nm, elf,
@@ -193,6 +248,7 @@ def main():
         time.sleep(1.5)
         if memory(proc, stable_addr, 12)[10] != 0:
             raise RuntimeError(f"{args.machine}: Shift release not debounced")
+        check_pads(proc, mode_addr, status_addr, track_addr, args.machine)
         check_knobs(proc, knob_addr, args.machine)
         pointer(proc, 117, 410)
         before = int.from_bytes(memory(proc, encoder_addr, 4), "little",
