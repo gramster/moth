@@ -203,6 +203,7 @@ make -C apps/composer sample-integration-plus
 make -C apps/composer din-integration-k66
 make -C apps/composer din-integration-rt
 make -C apps/composer din-integration-plus
+make -C apps/composer plus-direct-button-integration
 ```
 
 For offline M7 update-format inspection, run `make -C apps/composer m7-package-rt m7-package-plus`. These files are not cleared for hardware
@@ -227,6 +228,11 @@ recordings stay under ignored `build/`.
 The DIN integration targets boot the full app with a virtual UART. They send
 CC7 into Moth and check the track level, then press Play and Stop and check
 the outgoing MIDI Start, Clock, and Stop bytes on each board.
+
+The Play+ direct-button gate sends F12 through PlayEmu to the separate
+GPIO1_IO20 input and checks SDK press and release edges in the full Moth
+image. The button's physical role still needs confirmation, so Moth does not
+assign it a function yet.
 
 ## Layout
 

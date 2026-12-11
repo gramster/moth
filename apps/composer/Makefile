@@ -286,6 +286,14 @@ din-integration-plus: m7-link-plus $(ROOT)/build/qemu-project.img
 		--sd-card $(ROOT)/build/qemu-project.img
 .PHONY: din-integration-k66 din-integration-rt din-integration-plus
 
+plus-direct-button-integration: m7-link-plus $(ROOT)/build/qemu-project.img
+	$(OBJCOPY) -O binary build/lp_m7_plus/composer.elf build/lp_m7_plus/composer.bin
+	$(PYTHON) $(ROOT)/tools/check_plus_direct_button.py \
+		--qemu $(PLAYEMU_QEMU) --nm $(CROSS)nm \
+		--elf build/lp_m7_plus/composer.elf --image build/lp_m7_plus/composer.bin \
+		--sd-card $(ROOT)/build/qemu-project.img
+.PHONY: plus-direct-button-integration
+
 # Flash budget (app window 0xB1000): UI-only code is not on the audio or
 # sequencer path, so it builds for size.  Engine, FX, seq, model and main.c
 # (audio callback) keep -O3; the DSP cycle limits assume it.  The app_*.c
