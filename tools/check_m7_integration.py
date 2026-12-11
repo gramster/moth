@@ -47,6 +47,10 @@ def memory(proc, address, count):
     return bytes(values[:count])
 
 
+def u32(proc, address):
+    return int.from_bytes(memory(proc, address, 4), "little")
+
+
 def shift(proc, down):
     reply(proc, {"execute": "input-send-event", "arguments": {"events": [
         {"type": "key", "data": {"down": down,
@@ -170,6 +174,18 @@ def main():
                                          r"^([0-9a-f]+) 00000001 b configured$")
     track_volume_addr = symbol_address(args.nm, elf,
                                        r"^([0-9a-f]+) 00000040 B g_u1_trk_base_vol$")
+    period_addr = symbol_address(args.nm, elf,
+                                 r"^([0-9a-f]+) 00000004 B g_audio_period_cycles$")
+    callbacks_addr = symbol_address(args.nm, elf,
+                                    r"^([0-9a-f]+) 00000004 B hal_audio_cb_count$")
+    underruns_addr = symbol_address(args.nm, elf,
+                                    r"^([0-9a-f]+) 00000004 B hal_audio_underruns$")
+    cb_max_addr = symbol_address(args.nm, elf,
+                                 r"^([0-9a-f]+) 00000004 B hal_audio_cb_cycles_max$")
+    isr_max_addr = symbol_address(args.nm, elf,
+                                  r"^([0-9a-f]+) 00000004 B hal_audio_isr_cycles_max$")
+    guard_count_addr = symbol_address(args.nm, elf,
+                                      r"^([0-9a-f]+) 00000004 b g_guard_count$")
     log = args.image.with_suffix(".integration.log").resolve()
     recording = args.image.with_suffix(".integration.wav").resolve()
     # AF_UNIX paths are short on macOS; extracted package paths can exceed
@@ -287,6 +303,21 @@ def main():
         if bytes.fromhex("0f fa 00 00") not in packets or \
                 bytes.fromhex("0f f8 00 00") not in packets:
             raise RuntimeError(f"{args.machine}: USB transport/clock output missing")
+        period_cycles = u32(proc, period_addr)
+        callback_count = u32(proc, callbacks_addr)
+        underruns = u32(proc, underruns_addr)
+        callback_max = u32(proc, cb_max_addr)
+        isr_max = u32(proc, isr_max_addr)
+        guard_cuts = u32(proc, guard_count_addr)
+        if not 1500000 <= period_cycles <= 2000000 or callback_count < 256:
+            raise RuntimeError(f"{args.machine}: invalid audio timing "
+                               f"period={period_cycles} callbacks={callback_count}")
+        if underruns:
+            raise RuntimeError(f"{args.machine}: {underruns} SAI underruns")
+        if not callback_max or isr_max < callback_max or isr_max >= period_cycles:
+            raise RuntimeError(f"{args.machine}: QEMU audio deadline "
+                               f"callback={callback_max} ISR={isr_max} "
+                               f"period={period_cycles}")
         for down in (True, False):
             reply(proc, {"execute": "input-send-event", "arguments": {"events": [
                 {"type": "btn", "data": {"button": "left", "down": down}}
@@ -325,6 +356,9 @@ def main():
         if max(map(abs, tail), default=0) >= 100:
             raise RuntimeError(f"{args.machine}: audio remained active after Stop")
     print(f"{args.machine}: project, controls, USB MIDI, display and audible PCM passed")
+    print(f"{args.machine}: QEMU audio period={period_cycles} cycles, "
+          f"callbacks={callback_count}, callback max={callback_max}, "
+          f"ISR max={isr_max}, guard cuts={guard_cuts}, underruns={underruns}")
 
 
 if __name__ == "__main__":

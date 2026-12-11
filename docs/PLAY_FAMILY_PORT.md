@@ -27,6 +27,14 @@ host tests compare those values with its C board API.
 
 All three integration gates now send USB MIDI CC7 to the running app and verify its track volume changes, then press Play and verify USB MIDI Start and Clock output. They press Stop, verify USB MIDI Stop, and confirm that the final half-second of recorded PCM is silent. They turn every panel knob and verify its individual ADC slot changes. They enter MIX from the right keypad, toggle track mute from the left grid, then select tracks from both right-side track columns. This checks the complete app path in QEMU, including enumeration and the SDK transport. It does not establish behavior with a physical USB host, port, or control wiring.
 
+The M7 gates also read the SDK's callback and ISR cycle counters and SAI
+underrun count during project playback. They require at least 256 callbacks,
+zero underruns and a worst recorded ISR below the 128-frame deadline. In the
+current QEMU model the calibrated period is about 1.74 million cycles; one run
+recorded worst ISRs of 1,094,400 cycles on RT and 1,027,200 on Play+. These are
+virtual DWT cycles, useful as an emulator regression check but not a measured
+physical 44.1 kHz budget. Physical timing and cache behavior remain open.
+
 `make -C apps/composer display-parity-integration` additionally turns the
 main encoder on all three boards, captures the final EVE Source page, renders
 each capture with PlayEmu, and compares the pixels. The three pages match
