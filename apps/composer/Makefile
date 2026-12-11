@@ -15,6 +15,7 @@ COMPOSER_DIRS := core frame pages control patch
 CROSS ?= arm-none-eabi-
 export CROSS
 include $(LIBPLAY_DIR)/libplay/app.mk
+include $(LIBPLAY_DIR)/libplay/boards/imx/app_sources.mk
 
 APP_INC := -I$(ROOT) -I$(ROOT)/engine -I$(ROOT)/seq -I$(ROOT)/seq/gen \
            -I$(ROOT)/seq/harmony -I$(ROOT)/seq/mod -I$(ROOT)/model -I$(ROOT)/rt \
@@ -106,6 +107,18 @@ VPATH := . $(ROOT) $(ROOT)/engine $(ROOT)/engine/engines $(ROOT)/seq \
          $(ROOT)/ui $(ROOT)/ui/bt $(addprefix $(ROOT)/apps/composer/,$(COMPOSER_DIRS))
 
 APP_OBJ := $(patsubst $(ROOT)/%.c,$(LPB)/composer/%.o,$(APP_SRC))
+LP_IMX_OBJ := $(call lpobj,$(LP_IMX_SRC))
+LP_IMX_STARTUP_OBJ := $(LPB)/libplay/boards/imx/startup_app.o
+LP_IMX_MIDI_OBJ := $(LPB)/imx/midi_port.o
+
+$(LP_IMX_STARTUP_OBJ): $(LIBPLAY_DIR)/libplay/boards/imx/startup_app.S
+	@mkdir -p $(dir $@)
+	$(CC) $(CPUFLAGS) $(EXTRA_CFLAGS) -c $< -o $@
+
+# Moth requires USB MIDI, so this variant must link its USB transport.
+$(LP_IMX_MIDI_OBJ): $(LIBPLAY_DIR)/$(LP_IMX_MIDI_PORT_SRC)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -DHAL_USB_MIDI=1 -c $< -o $@
 
 # Compile-only gate for M7 source portability while the RT/Play+ HAL and
 # composer link are still being ported. Invoke with LPB=build/lp_imx,
@@ -121,6 +134,45 @@ m7-compile-plus:
 		CPUFLAGS='-mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard' \
 		EXTRA_CFLAGS=-DLIBPLAY_BOARD_PLUS
 .PHONY: m7-compile-rt m7-compile-plus
+
+# Combine the real app and all currently available i.MX SDK objects. This
+# catches duplicate definitions and exposes the remaining HAL link contract
+# without pretending that the full M7 image is ready to boot.
+$(LPB)/composer.partial.o: $(APP_OBJ) $(LP_IMX_OBJ) $(LP_IMX_STARTUP_OBJ) $(LP_IMX_MIDI_OBJ)
+	@mkdir -p $(dir $@)
+	$(CC) $(CPUFLAGS) -nostdlib -r $^ -o $@
+m7-relocatable: $(LPB)/composer.partial.o
+.PHONY: m7-relocatable
+m7-relocatable-rt:
+	$(MAKE) m7-relocatable LPB=build/lp_m7_rt \
+		CPUFLAGS='-mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard' \
+		EXTRA_CFLAGS=-DLIBPLAY_BOARD_RT
+m7-relocatable-plus:
+	$(MAKE) m7-relocatable LPB=build/lp_m7_plus \
+		CPUFLAGS='-mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard' \
+		EXTRA_CFLAGS=-DLIBPLAY_BOARD_PLUS
+.PHONY: m7-relocatable-rt m7-relocatable-plus
+
+# Full M7 link gate. It currently reports the missing audio, USB MIDI, and
+# button backends; when those land, the same target must produce a real ELF.
+$(LPB)/composer.elf: $(LPB)/composer.partial.o $(ROOT)/apps/composer/app_imx.ld
+	@test -n "$(M7_ORIGIN)" && test -n "$(M7_FLASH_LENGTH)"
+	$(CC) $< $(LP_LINK) -L$(LIBPLAY_DIR)/libplay/boards/imx \
+		-Wl,--defsym=APP_ORIGIN=$(M7_ORIGIN),--defsym=APP_FLASH_LENGTH=$(M7_FLASH_LENGTH) \
+		-T$(ROOT)/apps/composer/app_imx.ld -Wl,-Map=$(LPB)/composer.map -o $@
+m7-link: $(LPB)/composer.elf
+.PHONY: m7-link
+m7-link-rt:
+	$(MAKE) m7-link LPB=build/lp_m7_rt \
+		CPUFLAGS='-mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard' \
+		EXTRA_CFLAGS=-DLIBPLAY_BOARD_RT \
+		M7_ORIGIN=0x60020000 M7_FLASH_LENGTH=0x1e0000
+m7-link-plus:
+	$(MAKE) m7-link LPB=build/lp_m7_plus \
+		CPUFLAGS='-mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard' \
+		EXTRA_CFLAGS=-DLIBPLAY_BOARD_PLUS \
+		M7_ORIGIN=0x60030000 M7_FLASH_LENGTH=0x1d0000
+.PHONY: m7-link-rt m7-link-plus
 
 # Flash budget (app window 0xB1000): UI-only code is not on the audio or
 # sequencer path, so it builds for size.  Engine, FX, seq, model and main.c
