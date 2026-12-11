@@ -1,6 +1,6 @@
 # Play-family port of Moth
 
-Status: K66 is the only hardware-tested Moth target. Play RT and Play+ have complete development images that boot in PlayEmu QEMU with a serialized Moth project. Physical RT Play updates with Moth and a separate display diagnostic both failed to boot; stock-only recovery worked after each. Play+ has not been tried on hardware. This plan keeps the targets distinct because they have different application origins and potentially different board wiring.
+Status: K66 is the only hardware-tested Moth target. Play RT and Play+ have complete development images that boot in PlayEmu QEMU with a serialized Moth project. Three physical RT Play custom-image attempts have returned to emergency recovery; normal stock boot was restored after each. Play+ has not been tried on hardware. This plan keeps the targets distinct because they have different application origins and potentially different board wiring.
 
 ## Current verification boundary
 
@@ -100,7 +100,8 @@ initialization. It too rebooted into emergency recovery without showing its
 display. Stock-only recovery then restored normal stock boot, as the device
 owner confirmed. Both failed images omit the early WDOG1, WDOG2 and RTWDOG
 handling present in Tracker CE and stock RT firmware. The K66 Moth entry
-disables its watchdog immediately, while the SDK's current M7 entry does not.
+disables its watchdog immediately; the M7 SDK entry did not at the time of
+those first two tests.
 The RT packager also re-emits RT HEX records; FreePlay's in-place patcher
 preserves the stock PPF record layout, although FreePlay's RT Play version has
 not been physically tested. These are candidate boot-path explanations, not
@@ -111,7 +112,7 @@ stops SysTick in the shared M7 startup, before data initialization. The
 original stock RT reset entry calls its watchdog initializer at
 `0x6002e258` before copying data. With the updated SDK, the RT and Play+
 memory probes and both full Moth integration gates pass in PlayEmu. This
-revision has not been flashed to hardware. The stock RT application passes
+That startup revision alone has not established a physical boot. The stock RT application passes
 the selected filename to the bootloader through `/Firmware/_fwinfo` and
 resets; the supplied PPF starts at `0x60020000` and omits the bootloader's
 validation code. A device-specific CRC or signature rule therefore remains
@@ -119,14 +120,25 @@ unresolved.
 
 SDK commit `1262251` also preserves the stock RT PPF's HEX record layout
 when `--stock-play-ppf` is supplied. A stock RT binary round trip reproduces
-the entire stock PPF byte for byte. The revised Moth package at
-`apps/composer/build/lp_m7_rt/PolyendPlay_MothRT.ppf` has SHA-256
+the entire stock PPF byte for byte. The third, now-failed Moth package had SHA-256
 `5ed9d3b4065f2b94e8a69da5f62e00653bf8aba9efee87fe75f6ed3bf712f280`.
 PlayEmu independently extracted its 703,260 linked application bytes and
 54,600 erased padding bytes from the unchanged stock-sized RT window; the
-full project, input, MIDI, display, LED and audio gate passed. This is an
-offline candidate, not a validated hardware update. The original failed
-image had the same filename but a different hash.
+full project, input, MIDI, display, LED and audio gate passed. The device
+owner flashed that exact hash and it too returned to emergency recovery.
+Stock boot was restored afterward. Read-only inspection of the mounted card
+confirmed the PPF hash but found no updater status file or log. The original
+failed Moth image had the same filename but a different hash.
+
+The three failed RT images all placed the reset handler at `0x60020401`,
+application offset `0x400`; stock Play RT uses `0x6002032d`. SDK commit
+`dc4dd08` narrows the vector table to IRQs 0..175, covering the RT1062's
+named sources through 173, and moves Moth's reset to `0x60020301`. The
+packaged RT image and full Play+ app pass their QEMU gates with this change.
+The current offline package has SHA-256
+`40f03e4394f047fb4b2a885e80750d60ee689da10df38541fddbbc8e8e154ef0`.
+It has not been flashed. Bootloader acceptance of the reset location and
+other first-kilobyte fields remains unknown.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
@@ -145,8 +157,9 @@ the `.ppf` in `/Firmware` and select it from Firmware Update. Moth's M7
 application does not yet offer an on-device updater; after installing it, the
 recessed-reset path would be the documented way back to stock. The manuals
 establish a procedure, not acceptance of a Moth-generated image. Stock-only
-recovery succeeded on the physical RT Play after both failed custom-image
-attempts; Play+ recovery is still untested. Verify a stock-to-stock emergency
+recovery succeeded on the physical RT Play after the first two failed
+custom-image attempts, and normal stock boot returned after the third;
+Play+ recovery is still untested. Verify a stock-to-stock emergency
 restore on Play+ before a Moth install attempt, and keep the SDK's M7
 `hal_fw_update_available()` false until acceptance and recovery are observed.
 
