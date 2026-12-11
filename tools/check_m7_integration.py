@@ -79,6 +79,9 @@ def main():
     parser.add_argument("--sd-card", type=Path, required=True)
     args = parser.parse_args()
     elf = args.elf.resolve()
+    stack = int.from_bytes(args.image.read_bytes()[:4], "little")
+    if stack != 0x20040000:
+        raise RuntimeError(f"{args.machine}: FlexRAM DTCM stack top {stack:#x}")
     status_addr = symbol_address(args.nm, elf,
                                  r"^([0-9a-f]+) 00000028 B g_status$")
     stable_addr = symbol_address(args.nm, elf,
@@ -116,6 +119,11 @@ def main():
             time.sleep(0.1)
         else:
             raise RuntimeError(f"{args.machine}: project status {status!r}")
+        bank_cfg = int.from_bytes(memory(proc, 0x400ac044, 4), "little")
+        bank_sel = int.from_bytes(memory(proc, 0x400ac040, 4), "little")
+        if bank_cfg != 0xaaaaff55 or not bank_sel & 4:
+            raise RuntimeError(f"{args.machine}: FlexRAM setup "
+                               f"GPR17={bank_cfg:#x} GPR16={bank_sel:#x}")
         if memory(proc, stable_addr, 12)[10] != 0:
             raise RuntimeError("Shift was down before input")
         shift(proc, True)

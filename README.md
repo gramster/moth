@@ -198,6 +198,9 @@ make -C apps/composer m7-integration-plus
 make -C apps/composer k66-integration
 ```
 
+For offline M7 update-format inspection, run `make -C apps/composer m7-package-rt m7-package-plus`. These files are not cleared for hardware
+installation; bootloader acceptance and recovery still require validation.
+
 The optional integration targets use Moth's production serializer to make a
 synthetic project under ignored `build/`, then boot that card in PlayEmu. They
 check project loading, Shift press/release, a knob, the main encoder, display

@@ -153,7 +153,8 @@ m7-relocatable-plus:
 
 # Full M7 link gate. This produces an ELF at each board's application origin;
 # packaging and physical validation remain separate gates.
-$(LPB)/composer.elf: $(LPB)/composer.partial.o $(ROOT)/apps/composer/app_imx.ld
+$(LPB)/composer.elf: $(LPB)/composer.partial.o $(ROOT)/apps/composer/app_imx.ld \
+                    $(LIBPLAY_DIR)/libplay/boards/imx/memory.ld
 	@test -n "$(M7_ORIGIN)" && test -n "$(M7_FLASH_LENGTH)"
 	$(CC) $< $(LP_LINK) -L$(LIBPLAY_DIR)/libplay/boards/imx \
 		-Wl,--defsym=APP_ORIGIN=$(M7_ORIGIN),--defsym=APP_FLASH_LENGTH=$(M7_FLASH_LENGTH) \
@@ -171,6 +172,21 @@ m7-link-plus:
 		EXTRA_CFLAGS=-DLIBPLAY_BOARD_PLUS \
 		M7_ORIGIN=0x60030000 M7_FLASH_LENGTH=0x1d0000
 .PHONY: m7-link-rt m7-link-plus
+
+# Offline update-format candidates. The SDK packager checks the ELF origin,
+# binary/vector match, FlexRAM stack, reset vector and flash window. These
+# files are not approved for physical flashing until loader/recovery testing.
+m7-package-rt: m7-link-rt
+	$(OBJCOPY) -O binary build/lp_m7_rt/composer.elf build/lp_m7_rt/composer.bin
+	$(PYTHON) $(LIBPLAY_DIR)/tools/make_m7_image.py --board rt \
+		--elf build/lp_m7_rt/composer.elf --input build/lp_m7_rt/composer.bin \
+		--output build/lp_m7_rt/moth-rt-offline.ppf
+m7-package-plus: m7-link-plus
+	$(OBJCOPY) -O binary build/lp_m7_plus/composer.elf build/lp_m7_plus/composer.bin
+	$(PYTHON) $(LIBPLAY_DIR)/tools/make_m7_image.py --board plus \
+		--elf build/lp_m7_plus/composer.elf --input build/lp_m7_plus/composer.bin \
+		--output build/lp_m7_plus/moth-plus-offline.ppf
+.PHONY: m7-package-rt m7-package-plus
 
 # Raw application binaries are for PlayEmu development only. The production
 # update container and physical-board safety checks have not been defined.

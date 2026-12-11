@@ -14,6 +14,10 @@ Status: K66 is the only hardware-tested Moth target. Play RT and Play+ have comp
 
 The M7 control mux pin route has stock pin-mux support, but channel order, knob direction, and the extra Play+ button still need physical confirmation. Stock Play RT and Play+ ADC traces show channels 13 and 5 on ADC1; the SDK now uses that route, and both full-app QEMU gates observe changing raw samples and main encoder detents. Manual control behavior and audible output remain under test. The M7 firmware update container and safe recovery procedure also remain unknown.
 
+The RT1062 has 512 KiB of configurable FlexRAM shared by ITCM, DTCM and OCRAM, plus a separate 512 KiB OCRAM block. The SDK reset entry now selects 128 KiB ITCM, 256 KiB DTCM and 128 KiB FlexRAM OCRAM before using either TCM. Moth's M7 linker uses those bounds; its current ITCM image ends at `0x0000f378`, DTCM static data ends at `0x20026c1c`, and the stack starts at `0x20040000`. Both M7 QEMU integrations read back the expected GPR16/GPR17 settings. This fixes an earlier linker layout that permitted 512 KiB in each TCM, which cannot coexist on physical RT1062 hardware. The emulator still does not enforce FlexRAM address bounds, and physical memory behavior remains untested.
+
+`make -C apps/composer m7-package-rt m7-package-plus` generates offline Intel HEX candidates using the SDK packager. It rejects an ELF built for the other board even when the reset address falls within both flash windows. The generated files are structurally checked but are not installable images: original Play RT may require a K66 stream in the same update, and neither board's loader acceptance and recovery path has been tested with Moth.
+
 ## Current contracts
 
 | Target | CPU | Stock application origin | External RAM evidence |
