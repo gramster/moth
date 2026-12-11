@@ -26,6 +26,11 @@ Projects and settings are saved on the SD card.
 
 **New to Moth?** Read the illustrated [user manual](docs/MANUAL.md) (an offline copy is `docs/MANUAL.html`).  Its pictures are taken from the PC simulator by `tools/manual_shots.py`.
 
+Developers using the board services can start with moth-sdk's
+[platform API guide](sdk/docs/API_REFERENCE.md). Moth keeps its sequencer,
+synth engines, project format, and UI in this repository; the SDK owns the
+Play-family hardware interfaces.
+
 ## Install a release
 
 > **Hardware compatibility:** **Polyend Play Rev 1** only (NXP MK66F18 ARM Cortex-M4F @ 180 MHz) — **not** Play Rev 2 (NXP i.MX RT) or Polyend Play+. The web flasher checks the chip first.
@@ -218,6 +223,24 @@ after pressing Play. They also stop transport and check that the recording
 ends in silence. The generated project has
 a four-note wavetable phrase on track 1 for manual listening. The tests do not require
 the host simulator or Polyend's factory SD content.
+
+To try Moth interactively after `m7-integration-plus`, copy the generated card
+so that manual edits do not affect later integration runs, then launch
+PlayEmu from its sibling repository:
+
+```sh
+cp build/qemu-project.img build/moth-play-plus.img
+cd ../playemu
+PLAY_BOOTLOADER_CLOCKS=1 ./run-panel.sh play-plus \
+  --firmware ../moth/apps/composer/build/lp_m7_plus/composer.bin \
+  --sd ../moth/build/moth-play-plus.img
+```
+
+For RT Play, use `m7-integration-rt`, `play-rt`, and
+`build/lp_m7_rt/composer.bin`; for K66 Play, use `k66-integration`,
+`play-k66`, and `build/composer.bin` without `PLAY_BOOTLOADER_CLOCKS`.
+PlayEmu's [faceplate controls](https://github.com/gramster/playemu#faceplate-controls)
+describe button latching, computer Shift, and encoder clicks and drags.
 
 The three sample integration targets build a separate card with a generated
 44.1 kHz PCM16 `SAMPLES/TONE.WAV` and a serialized sample-track project. They

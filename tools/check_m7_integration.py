@@ -109,7 +109,7 @@ def check_knobs(proc, raw_a_addr, machine):
 
 
 def check_pads(proc, mode_addr, status_addr, track_addr, machine,
-               led_path, initial_leds):
+               led_path=None, initial_leds=None):
     # Both TCA8418 buses feed the same app event queue: grid pads use the
     # left bus; track columns 16/17 use the right bus.
     pad_x = [127, 232, 336, 440, 544, 649, 753, 857, 961, 1065,
@@ -134,11 +134,12 @@ def check_pads(proc, mode_addr, status_addr, track_addr, machine,
     # grid. This verifies an app-visible result rather than only a FIFO read.
     press(5, 19, True)
     await_value(mode_addr, 4, (3).to_bytes(4, "little"), "MIX mode")
-    deadline = time.monotonic() + 3.0
-    while led_frame(led_path, machine) == initial_leds:
-        if time.monotonic() >= deadline:
-            raise RuntimeError(f"{machine}: MIX mode left LEDs unchanged")
-        time.sleep(.05)
+    if led_path is not None:
+        deadline = time.monotonic() + 3.0
+        while led_frame(led_path, machine) == initial_leds:
+            if time.monotonic() >= deadline:
+                raise RuntimeError(f"{machine}: MIX mode left LEDs unchanged")
+            time.sleep(.05)
     press(5, 19, False)
     press(0, 0, True)
     deadline = time.monotonic() + 3.0
