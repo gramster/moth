@@ -18,7 +18,7 @@
  *     official Polyend Play images via the MK66 contract.
  *   - On hardware, steps down from HSRUN (180 MHz) to RUN (90 MHz), executes
  *     FTFE Erase Sector / Program Phrase strictly from SRAM with interrupts
- *     and DMA stopped, verifies flash against SDRAM, and resets via AIRCR.
+ *     and DMA stopped, checks FTFE command status, and resets via AIRCR.
  */
 
 #include <stddef.h>
