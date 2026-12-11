@@ -194,8 +194,10 @@ RAM maps, startup paths and firmware update contracts differ, so the current
 K66 `.ppf` must not be used as an RT or Play+ image. The SDK now identifies all
 three boards. Moth produces RT and Play+ development ELFs and offline update
 packages, and PlayEmu boots the ELFs with a generated SD project. These images
-are not cleared for installation; physical wiring, USB, audio, bootloader
-acceptance, and recovery still need validation. With PlayEmu
+are not cleared for installation. The first physical RT Play attempt with the
+offline Moth package entered a repeated flash / valid-firmware prompt loop;
+do not retry that candidate. The cause, stock recovery, physical wiring,
+USB and audio remain to be verified. With PlayEmu
 QEMU built alongside this repository and a complete Arm GNU toolchain, run:
 
 ```
@@ -214,9 +216,10 @@ make -C apps/composer plus-direct-button-integration
 For offline M7 update-format inspection, run `make -C apps/composer m7-package-rt m7-package-plus`. The outputs are
 `build/lp_m7_rt/PolyendPlay_MothRT.ppf` and
 `build/lp_m7_plus/PlayPlus_Moth.ppf` below `apps/composer/`. The stock update
-menus filter by product filename prefix, so keep these names when copying
-them to `/Firmware` on the SD card. Menu visibility alone does not establish
-bootloader acceptance; physical update and recovery still require validation.
+menus filter by product filename prefix. These outputs are for offline
+inspection and emulator tests: the first physical RT attempt failed after the
+file appeared in the menu. See the [port plan](docs/PLAY_FAMILY_PORT.md#physical-update-and-recovery-evidence)
+before any hardware update work.
 
 The optional integration targets use Moth's production serializer to make a
 synthetic project under ignored `build/`, then boot that card in PlayEmu. They

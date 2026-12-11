@@ -1,6 +1,6 @@
 # Play-family port of Moth
 
-Status: K66 is the only hardware-tested Moth target. Play RT and Play+ have complete development images that boot in PlayEmu QEMU with a serialized Moth project; neither has an installable image or physical validation. This plan keeps the targets distinct because they have different application origins and potentially different board wiring.
+Status: K66 is the only hardware-tested Moth target. Play RT and Play+ have complete development images that boot in PlayEmu QEMU with a serialized Moth project. The first physical RT Play update attempt with Moth failed to boot; Play+ has not been tried on hardware. This plan keeps the targets distinct because they have different application origins and potentially different board wiring.
 
 ## Current verification boundary
 
@@ -20,7 +20,7 @@ host tests compare those values with its C board API.
 | Target | Build | PlayEmu QEMU | Physical device |
 | --- | --- | --- | --- |
 | Play K66 | Packaged image | Project and sample resume, both keypad buses, all 15 knob slots, USB and DIN MIDI input/output, EVE swaps and audible PCM in QEMU | Moth baseline tested |
-| Play RT | Linked development ELF, raw binary and offline update candidate | Project and sample resume, both keypad buses, Shift, all 15 knob slots and encoder input, USB and DIN MIDI input/output, EVE swaps, audible PCM; standalone SDK peripheral probes | Untested |
+| Play RT | Linked development ELF, raw binary and offline update candidate | Project and sample resume, both keypad buses, Shift, all 15 knob slots and encoder input, USB and DIN MIDI input/output, EVE swaps, audible PCM; standalone SDK peripheral probes | First Moth update attempt entered a repeated flash / valid-firmware prompt loop; no app boot observed |
 | Play+ | Linked development ELF, raw binary and offline update candidate | Project and sample resume, both keypad buses, Shift, all 15 knob slots and encoder input, USB and DIN MIDI input/output, EVE swaps, audible PCM; standalone SDK peripheral probes | Untested |
 
 `make -C apps/composer k66-integration`, `m7-integration-rt` and `m7-integration-plus` run Moth in PlayEmu QEMU. The host build of `tools/make_qemu_project.c` only creates a project fixture with Moth's production serializer; it does not run Moth's host simulator. The QEMU image mounts a disposable FAT32 card under ignored `build/` and never copies factory SD content into git.
@@ -77,6 +77,17 @@ rawmidi (`--port hw:C,D,S`). This prepares the test; neither M7 board's
 physical callback deadline, USB MIDI path or flash recovery is verified.
 
 ### Physical update and recovery evidence
+
+On 2026-12-11, the first physical RT Play attempt used
+`PolyendPlay_MothRT.ppf` (SHA-256
+`a65d67c42f1139403e04a979e61995c17e962305d6047cfc746c2a4868c42eb5`).
+The file appeared in the stock update menu after adopting the
+`PolyendPlay` filename prefix. The device flashed, then repeatedly displayed
+“Insert SD card containing a valid firmware file” and flashed again. No Moth
+boot was observed. The same PPF's K66 stream matches stock byte for byte;
+PlayEmu extracts and boots its RT stream, so the cause remains in the
+physical update/boot path or a hardware dependency. Do not retry this
+candidate on hardware. Stock recovery outcome is pending.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
