@@ -15,7 +15,6 @@
 #include "rt/metro_sched.h"
 #include "rt/watchdog.h"
 #include "rt/block_prep.h"
-#include "mk66_regs.h"
 #include "hal_i2c.h"
 #include "hal_keypad.h"
 #include "hal_buttons_mux.h"
@@ -177,13 +176,6 @@ extern uint32_t g_sim_fpccr;
 #define DWT_CYCCNT  g_sim_dwt
 #define FPCCR       g_sim_fpccr
 
-typedef struct {
-    volatile uint32_t SCB_ICSR;
-    volatile uint32_t SCB_SHPR3;
-} sim_scb_t;
-extern sim_scb_t g_sim_scb;
-#undef SystemControl
-#define SystemControl (&g_sim_scb)
 #endif
 
 /* UI step shadows, undo and clipboard live in SDRAM: SRAM holds the reverb

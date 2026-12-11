@@ -31,7 +31,6 @@ uint32_t g_audio_period_cycles;
 /* Shared with every app_*.c through composer_internal.h. */
 uint32_t g_sim_dwt;
 uint32_t g_sim_fpccr;
-sim_scb_t g_sim_scb;
 
 /* The sim backend owns the EVE; these board probes are no-ops. */
 int hal_display_check(void) { return 1; }
@@ -685,7 +684,7 @@ APP_RAMFUNC_HI static void autom_apply(void *user, int track, int kind, uint16_t
         midi_io_send_cc(track, (int)addr, cc);
     } else if (r == AUTOM_APPLY_CONTROL) {
 #ifndef SIM_BUILD
-        SystemControl->SCB_ICSR = (1u << 28);       /* pend the control PendSV */
+        hal_pendsv_request();
 #endif
     }
 }
@@ -1076,7 +1075,7 @@ APP_RAMFUNC_HI static void audio_cb(float *left, float *right, size_t frames)
             g_ses.tr.ramp_len != 0u ||
             (g_la.seq.running != 0u &&
              (int32_t)(produced - (g_audio_block + SEQ_LA_BLOCKS)) <= 0)) {
-            SystemControl->SCB_ICSR = (1u << 28);   /* pend PendSV control */
+            hal_pendsv_request();
         }
     }
     {
@@ -1241,23 +1240,16 @@ static int u1_mod_cmd_sink(void *user, int track, int kind, int index,
     return seq_cmd_push_raw(&c);
 }
 
-/* Board interrupt layout for the composer:
- *   SysTick 0x20, UART4 0x40, audio DMA 0x60, USB 0x70, PORTE 0x80, PendSV 0xF0.
- * The audio DMA must be above USB/PORTE but below SysTick and UART4 (the 1 ms
- * tick and the MIDI byte rate cannot tolerate being delayed by a ~2 ms audio
- * callback).  libplay starts DMA at 0xD0; override it here, after start. */
+/* Audio must sit below SysTick and MIDI, and above USB and panel input.
+ * The SDK maps these logical priorities to each board's IRQ numbers. */
 static void audio_priority_init(void)
 {
 #ifndef SIM_BUILD
-    volatile uint8_t *ip = (volatile uint8_t *)0xE000E400u;
-    uint32_t shpr3 = SystemControl->SCB_SHPR3;
-
-    ip[1] = 0x60;       /* DMA channel 1 / audio */
-    ip[53] = 0x70;      /* USB */
-    ip[63] = 0x80;      /* PORTE / keypad */
-    ip[66] = 0x40;      /* UART4 / MIDI DIN */
-    shpr3 = (shpr3 & 0x00FFFFFFu) | (0x20u << 24); /* SysTick */
-    SystemControl->SCB_SHPR3 = shpr3;
+    (void)hal_irq_priority_set(HAL_IRQ_PRIO_DMA_AUDIO, 0x60u);
+    (void)hal_irq_priority_set(HAL_IRQ_PRIO_USB, 0x70u);
+    (void)hal_irq_priority_set(HAL_IRQ_PRIO_PORTE, 0x80u);
+    (void)hal_irq_priority_set(HAL_IRQ_PRIO_UART4, 0x40u);
+    (void)hal_irq_priority_set(HAL_IRQ_PRIO_SYSTICK, 0x20u);
 #endif
 }
 
@@ -1309,7 +1301,7 @@ static void audio_watchdog(void)
     watchdog_start(&g_audio_watchdog, hal_millis(), hal_audio_cb_count);
     g_ctrl_watchdog_ms = hal_millis();
 #endif
-    SystemControl->SCB_ICSR = (1u << 28);
+    hal_pendsv_request();
     ui_snprintf(g_status, sizeof g_status, "AUDIO WATCHDOG RESET");
 }
 
@@ -1321,7 +1313,7 @@ static void control_watchdog(uint32_t now)
     }
     if ((uint32_t)(now - g_ctrl_watchdog_ms) < 1000u) return;
     g_ctrl_watchdog_ms = now;
-    SystemControl->SCB_ICSR = (1u << 28);
+    hal_pendsv_request();
     ui_snprintf(g_status, sizeof g_status, "CTRL WATCHDOG");
 }
 #endif /* !SIM_BUILD */

@@ -79,7 +79,7 @@ UI_SIZE void u2_request_pat_sync(int track)
 void composer_pendsv_kick(void)
 {
 #ifndef SIM_BUILD
-    SystemControl->SCB_ICSR = (1u << 28);
+    hal_pendsv_request();
 #endif
 }
 
@@ -599,16 +599,11 @@ void control_pendsv(void)
 void install_pendsv(void)
 {
 #ifndef SIM_BUILD
-    uint32_t v;
-
-    /* v0.3.2 owns the live SRAM vector table; keep the direct write out of
-     * the app.  The handler must still be the lowest-priority exception so
-     * the audio DMA IRQ and SysTick preempt it. */
+    /* The SDK owns the writable vector table on each board. Keep the
+     * handler below audio DMA and SysTick. */
     if (hal_set_exception_handler(HAL_EXC_PENDSV, control_pendsv) != 0)
         ui_snprintf(g_status, sizeof g_status, "PENDSV VECTOR ERR");
-    v = SystemControl->SCB_SHPR3;
-    v = (v & 0xFF00FFFFu) | (0xF0u << 16);
-    SystemControl->SCB_SHPR3 = v;
+    (void)hal_irq_priority_set(HAL_IRQ_PRIO_PENDSV, 0xF0u);
     __asm volatile("dsb 0xf" ::: "memory");
     __asm volatile("isb 0xf" ::: "memory");
 #endif
