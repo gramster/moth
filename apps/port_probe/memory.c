@@ -24,11 +24,16 @@ static uint32_t itcm_hi_result(void)
     return marker[11];
 }
 
-void board_memory_init(void)
+int board_memory_init(void)
 {
     marker[8] = 0x53454d43u;
+#if defined(MEMORY_INIT_FAIL)
+    return 0x53454d01u;
+#else
     app[0] = 0xa5u;
     app[3u * MIB - 1u] = 0x5au;
+    return 0;
+#endif
 }
 void hal_init(void) { marker[9] = 0x48414c21u; }
 
