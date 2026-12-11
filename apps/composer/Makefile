@@ -215,6 +215,16 @@ $(ROOT)/build/qemu-card/COMPOSER.SYN: $(ROOT)/tools/make_qemu_project.c \
 	$(ROOT)/build/make_qemu_project $@
 $(ROOT)/build/qemu-project.img: $(ROOT)/build/qemu-card/COMPOSER.SYN
 	$(PLAYEMU_MK_SD) $(ROOT)/build/qemu-card $@
+$(ROOT)/build/qemu-sample-card/COMPOSER.SYN: $(ROOT)/tools/make_qemu_project.c \
+                                            $(wildcard $(ROOT)/model/*.c) \
+                                            $(wildcard $(ROOT)/seq/*.c) \
+                                            $(wildcard $(ROOT)/engine/*.c)
+	$(MAKE) -C $(ROOT) build/make_qemu_project
+	@mkdir -p $(ROOT)/build/qemu-sample-card/SAMPLES
+	$(ROOT)/build/make_qemu_project --sample $@ \
+		$(ROOT)/build/qemu-sample-card/SAMPLES/TONE.WAV
+$(ROOT)/build/qemu-sample-project.img: $(ROOT)/build/qemu-sample-card/COMPOSER.SYN
+	$(PLAYEMU_MK_SD) $(ROOT)/build/qemu-sample-card $@
 k66-integration: build/composer.elf $(ROOT)/build/qemu-project.img
 	$(OBJCOPY) -O binary build/composer.elf build/composer.bin
 	$(PYTHON) $(ROOT)/tools/check_k66_integration.py \
@@ -235,6 +245,26 @@ m7-integration-plus: m7-link-plus $(ROOT)/build/qemu-project.img
 		--elf build/lp_m7_plus/composer.elf --image build/lp_m7_plus/composer.bin \
 		--sd-card $(ROOT)/build/qemu-project.img
 .PHONY: m7-integration-rt m7-integration-plus
+
+sample-integration-k66: build/composer.elf $(ROOT)/build/qemu-sample-project.img
+	$(OBJCOPY) -O binary build/composer.elf build/composer.bin
+	$(PYTHON) $(ROOT)/tools/check_sample_integration.py \
+		--qemu $(PLAYEMU_QEMU) --nm $(CROSS)nm --machine play-k66 \
+		--elf build/composer.elf --image build/composer.bin \
+		--sd-card $(ROOT)/build/qemu-sample-project.img
+sample-integration-rt: m7-link-rt $(ROOT)/build/qemu-sample-project.img
+	$(OBJCOPY) -O binary build/lp_m7_rt/composer.elf build/lp_m7_rt/composer.bin
+	$(PYTHON) $(ROOT)/tools/check_sample_integration.py \
+		--qemu $(PLAYEMU_QEMU) --nm $(CROSS)nm --machine play-rt \
+		--elf build/lp_m7_rt/composer.elf --image build/lp_m7_rt/composer.bin \
+		--sd-card $(ROOT)/build/qemu-sample-project.img
+sample-integration-plus: m7-link-plus $(ROOT)/build/qemu-sample-project.img
+	$(OBJCOPY) -O binary build/lp_m7_plus/composer.elf build/lp_m7_plus/composer.bin
+	$(PYTHON) $(ROOT)/tools/check_sample_integration.py \
+		--qemu $(PLAYEMU_QEMU) --nm $(CROSS)nm --machine play-plus \
+		--elf build/lp_m7_plus/composer.elf --image build/lp_m7_plus/composer.bin \
+		--sd-card $(ROOT)/build/qemu-sample-project.img
+.PHONY: sample-integration-k66 sample-integration-rt sample-integration-plus
 
 # Flash budget (app window 0xB1000): UI-only code is not on the audio or
 # sequencer path, so it builds for size.  Engine, FX, seq, model and main.c

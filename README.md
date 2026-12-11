@@ -197,6 +197,9 @@ QEMU built alongside this repository and a complete Arm GNU toolchain, run:
 make -C apps/composer m7-integration-rt
 make -C apps/composer m7-integration-plus
 make -C apps/composer k66-integration
+make -C apps/composer sample-integration-k66
+make -C apps/composer sample-integration-rt
+make -C apps/composer sample-integration-plus
 ```
 
 For offline M7 update-format inspection, run `make -C apps/composer m7-package-rt m7-package-plus`. These files are not cleared for hardware
@@ -211,6 +214,12 @@ after pressing Play. They also stop transport and check that the recording
 ends in silence. The generated project has
 a four-note wavetable phrase on track 1 for manual listening. The tests do not require
 the host simulator or Polyend's factory SD content.
+
+The three sample integration targets build a separate card with a generated
+44.1 kHz PCM16 `SAMPLES/TONE.WAV` and a serialized sample-track project. They
+check that Moth restores one sample into its pool after boot and records
+audible stereo output after Play. The card and recordings stay under ignored
+`build/`.
 
 ## Layout
 
