@@ -58,8 +58,8 @@ FONT_SRC := $(if $(filter 1,$(UI_FONT_COMPRESSED)),\
               $(ROOT)/ui/fonts_compressed.c $(ROOT)/ui/puff.c,\
               $(ROOT)/ui/fonts_data.c)
 
-# The SDK owns the board memory layout and the executable SRAM windows.
-LP_LD_APP := -T$(LIBPLAY_DIR)/libplay/boards/k66/moth_app.ld
+# Moth allocates its pools; the SDK supplies the physical K66 ranges.
+LP_LD_APP := -L$(LIBPLAY_DIR)/libplay/boards/k66 -T$(ROOT)/apps/composer/app.ld
 
 ENGINE_ENGINE_SRC := $(wildcard $(ROOT)/engine/engines/*.c)
 

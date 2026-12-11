@@ -38,7 +38,7 @@ check: all
 .PHONY: check
 
 # Candidate full Moth pool layout and production-style M7 startup.
-IMX_APP_LINKER := $(SDK)/libplay/boards/imx/app.ld
+IMX_APP_LINKER := $(ROOT)/apps/composer/app_imx.ld
 MEMORY_SOURCES := $(SDK)/libplay/boards/imx/startup_app.S memory.c \
                   $(SDK)/libplay/boards/imx/hal_clock_imx.c \
                   $(SDK)/libplay/boards/imx/hal_semc_imx.c
@@ -46,12 +46,12 @@ build/memory/probe-rt.elf: $(MEMORY_SOURCES) $(IMX_APP_LINKER)
 	@mkdir -p build/memory
 	$(CC) $(CFLAGS) -DLIBPLAY_BOARD_RT -DMEMORY_PROBE_EMULATOR -nostdlib \
 		-Wl,--gc-sections,--defsym=APP_ORIGIN=0x60020000,--defsym=APP_FLASH_LENGTH=0x1e0000 \
-		-T $(IMX_APP_LINKER) $(MEMORY_SOURCES) -lgcc -o $@
+		-L $(SDK)/libplay/boards/imx -T $(IMX_APP_LINKER) $(MEMORY_SOURCES) -lgcc -o $@
 build/memory/probe-plus.elf: $(MEMORY_SOURCES) $(IMX_APP_LINKER)
 	@mkdir -p build/memory
 	$(CC) $(CFLAGS) -DLIBPLAY_BOARD_PLUS -DMEMORY_PROBE_EMULATOR -nostdlib \
 		-Wl,--gc-sections,--defsym=APP_ORIGIN=0x60030000,--defsym=APP_FLASH_LENGTH=0x1d0000 \
-		-T $(IMX_APP_LINKER) $(MEMORY_SOURCES) -lgcc -o $@
+		-L $(SDK)/libplay/boards/imx -T $(IMX_APP_LINKER) $(MEMORY_SOURCES) -lgcc -o $@
 build/memory/probe-%.bin: build/memory/probe-%.elf
 	$(OBJCOPY) -j .isr_vector -j .text -j .ramfunc -j .ramfunc_hi \
 		-j .data -O binary --gap-fill 0xFF $< $@
@@ -68,7 +68,7 @@ build/memory-fail/probe-rt.elf: $(MEMORY_SOURCES) $(IMX_APP_LINKER)
 	@mkdir -p build/memory-fail
 	$(CC) $(CFLAGS) -DLIBPLAY_BOARD_RT -DMEMORY_INIT_FAIL -nostdlib \
 		-Wl,--gc-sections,--defsym=APP_ORIGIN=0x60020000,--defsym=APP_FLASH_LENGTH=0x1e0000 \
-		-T $(IMX_APP_LINKER) $(MEMORY_SOURCES) -lgcc -o $@
+		-L $(SDK)/libplay/boards/imx -T $(IMX_APP_LINKER) $(MEMORY_SOURCES) -lgcc -o $@
 build/memory-fail/probe-rt.bin: build/memory-fail/probe-rt.elf
 	$(OBJCOPY) -j .isr_vector -j .text -j .ramfunc -j .ramfunc_hi \
 		-j .data -O binary --gap-fill 0xFF $< $@

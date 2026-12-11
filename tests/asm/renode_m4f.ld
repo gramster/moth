@@ -64,7 +64,7 @@ SECTIONS
         *(.doom_video*)
         *(.sdram_bss*)
         *(.sample_bss*)
-        /* The SDK K66 app layout maps these to SDRAM; the twin has
+        /* Moth's K66 app layout maps these to SDRAM; the twin has
          * to place them the same way or engine/ram.h's 512 KiB lane/project
          * stores overflow the 256 KiB RAM region. */
         *(.project_bss)
