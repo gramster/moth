@@ -14,6 +14,8 @@ application images do not link the K66 flash writer.
 Moth's composer and port-probe M7 build targets now read CPU flags, board
 defines, application origins and flash-window lengths from the SDK source
 manifest. Moth keeps its own linker pool partitions and application policy.
+The SDK's offline M7 packager reads the same origin and window values; SDK
+host tests compare those values with its C board API.
 
 | Target | Build | PlayEmu QEMU | Physical device |
 | --- | --- | --- | --- |
