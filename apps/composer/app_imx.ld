@@ -7,6 +7,7 @@ MEMORY {
     FLASH (rx) : ORIGIN = APP_ORIGIN, LENGTH = APP_FLASH_LENGTH
     ITCM (rwx) : ORIGIN = 0x00000000, LENGTH = 512K
     DTCM (rwx) : ORIGIN = 0x20000000, LENGTH = 512K
+    OCRAM (rwx) : ORIGIN = 0x20200000, LENGTH = 512K
     SESSION (rwx) : ORIGIN = 0x80000000, LENGTH = 6M
     SDRAM_APP (rwx) : ORIGIN = 0x80600000, LENGTH = 3M
     PRJ (rwx) : ORIGIN = 0x80900000, LENGTH = 11M
@@ -60,6 +61,10 @@ SECTIONS {
         . = ALIGN(4);
         _ebss = .;
     } > DTCM
+    .dma_buffer (NOLOAD) : ALIGN(32) {
+        *(.dma.buffer*)
+        . = ALIGN(32);
+    } > OCRAM
     .sdram_bss (NOLOAD) : ALIGN(8) {
         _ssdram_bss = .;
         *(.sdram_bss*)
