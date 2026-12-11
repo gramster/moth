@@ -477,6 +477,14 @@ $(B)/test_load_hold_tsan: tests/rt/test_load_hold.c $(MODEL_SRC) $(SEQ_LIB) $(EN
 	    -Iseq/harmony -Imodel -Irt \
 	    $(filter %.c,$^) -pthread -lm -o $@
 
+# Fixture generator for M7 PlayEmu SD tests. It calls the real project
+# serializer; no host UI simulator is involved.
+$(B)/make_qemu_project: tools/make_qemu_project.c $(MODEL_SRC) $(SEQ_LIB) $(ENGINE_SRC) $(HDRS)
+	@mkdir -p $(B)
+	$(HOSTCC) $(filter-out -fsingle-precision-constant,$(HOST_CFLAGS)) \
+		-Wno-unknown-attributes -Wno-unknown-pragmas \
+		$(filter %.c,$^) -lm -o $@
+
 $(B)/test_ownership_tsan: tests/rt/test_ownership.c seq/out.c $(MODEL_SRC) $(SEQ_LIB) $(ENGINE_SRC) $(HDRS)
 	@mkdir -p $(B)
 	$(HOSTCC) -std=c11 -O1 -g -fsanitize=thread -ffp-contract=off \

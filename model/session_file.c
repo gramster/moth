@@ -8,7 +8,11 @@
 #include "model/project.h"
 #include "seq/lane.h"
 
+#if defined(__arm__)
 #define SES_FILE_SDRAM __attribute__((section(".session_bss"), aligned(16)))
+#else
+#define SES_FILE_SDRAM __attribute__((aligned(16)))
+#endif
 
 /* One clip record staging buffer: descriptor + 16 sparse pages. */
 static uint8_t s_clip_rec[16 + sizeof(ses_clip_t) +

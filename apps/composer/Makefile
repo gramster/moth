@@ -188,6 +188,32 @@ m7-boot-plus: m7-link-plus
 		--machine play-plus --image build/lp_m7_plus/composer.bin
 .PHONY: m7-boot-rt m7-boot-plus
 
+# PlayEmu integration card contains a synthetic Moth project produced by the
+# production serializer. It stays under ignored build/ and is snapshot-mounted.
+PLAYEMU_MK_SD ?= $(ROOT)/../playemu/mk-sd.sh
+$(ROOT)/build/qemu-card/COMPOSER.SYN: $(ROOT)/tools/make_qemu_project.c \
+                                     $(wildcard $(ROOT)/model/*.c) \
+                                     $(wildcard $(ROOT)/seq/*.c) \
+                                     $(wildcard $(ROOT)/engine/*.c)
+	$(MAKE) -C $(ROOT) build/make_qemu_project
+	@mkdir -p $(ROOT)/build/qemu-card
+	$(ROOT)/build/make_qemu_project $@
+$(ROOT)/build/qemu-project.img: $(ROOT)/build/qemu-card/COMPOSER.SYN
+	$(PLAYEMU_MK_SD) $(ROOT)/build/qemu-card $@
+m7-integration-rt: m7-link-rt $(ROOT)/build/qemu-project.img
+	$(OBJCOPY) -O binary build/lp_m7_rt/composer.elf build/lp_m7_rt/composer.bin
+	$(PYTHON) $(ROOT)/tools/check_m7_integration.py \
+		--qemu $(PLAYEMU_QEMU) --nm $(CROSS)nm --machine play-rt \
+		--elf build/lp_m7_rt/composer.elf --image build/lp_m7_rt/composer.bin \
+		--sd-card $(ROOT)/build/qemu-project.img
+m7-integration-plus: m7-link-plus $(ROOT)/build/qemu-project.img
+	$(OBJCOPY) -O binary build/lp_m7_plus/composer.elf build/lp_m7_plus/composer.bin
+	$(PYTHON) $(ROOT)/tools/check_m7_integration.py \
+		--qemu $(PLAYEMU_QEMU) --nm $(CROSS)nm --machine play-plus \
+		--elf build/lp_m7_plus/composer.elf --image build/lp_m7_plus/composer.bin \
+		--sd-card $(ROOT)/build/qemu-project.img
+.PHONY: m7-integration-rt m7-integration-plus
+
 # Flash budget (app window 0xB1000): UI-only code is not on the audio or
 # sequencer path, so it builds for size.  Engine, FX, seq, model and main.c
 # (audio callback) keep -O3; the DSP cycle limits assume it.  The app_*.c

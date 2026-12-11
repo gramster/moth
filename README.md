@@ -187,9 +187,20 @@ original **RT Play** and **Play+** is tracked in
 [the Play-family port plan](docs/PLAY_FAMILY_PORT.md). The three image origins,
 RAM maps, startup paths and firmware update contracts differ, so the current
 K66 `.ppf` must not be used as an RT or Play+ image. The SDK now identifies all
-three boards, but their hardware backends and Moth images remain to be ported.
-The small `apps/port_probe` target compiles Moth's scale quantizer for both M7
-boards and verifies it in PlayEmu with `make -C apps/port_probe check`.
+three boards. Moth produces RT and Play+ development ELFs, and PlayEmu boots
+them with a generated SD project. These are not installable hardware images;
+physical wiring, USB, audio, and recovery still need validation. With PlayEmu
+QEMU built alongside this repository and a complete Arm GNU toolchain, run:
+
+```
+make -C apps/composer m7-integration-rt
+make -C apps/composer m7-integration-plus
+```
+
+The optional integration targets use Moth's production serializer to make a
+synthetic project under ignored `build/`, then boot that card in PlayEmu. They
+check project loading, Shift press/release, display swaps, and audio DMA. The
+tests do not require the host simulator or Polyend's factory SD content.
 
 ## Layout
 

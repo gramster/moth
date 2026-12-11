@@ -750,7 +750,11 @@ typedef struct {
     uint8_t have_ui;
 } proj_bg_state_t;
 
+#if defined(__arm__)
 static proj_bg_state_t s_bg __attribute__((section(".project_bss"), aligned(8)));
+#else
+static proj_bg_state_t s_bg;
+#endif
 
 int proj_bg_begin(const void *buf, size_t len)
 {
