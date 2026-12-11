@@ -135,9 +135,8 @@ m7-compile-plus:
 		EXTRA_CFLAGS=-DLIBPLAY_BOARD_PLUS
 .PHONY: m7-compile-rt m7-compile-plus
 
-# Combine the real app and all currently available i.MX SDK objects. This
-# catches duplicate definitions and exposes the remaining HAL link contract
-# without pretending that the full M7 image is ready to boot.
+# Combine the real app and all i.MX SDK objects. This catches duplicate
+# definitions before the full image link.
 $(LPB)/composer.partial.o: $(APP_OBJ) $(LP_IMX_OBJ) $(LP_IMX_STARTUP_OBJ) $(LP_IMX_MIDI_OBJ)
 	@mkdir -p $(dir $@)
 	$(CC) $(CPUFLAGS) -nostdlib -r $^ -o $@
@@ -153,8 +152,8 @@ m7-relocatable-plus:
 		EXTRA_CFLAGS=-DLIBPLAY_BOARD_PLUS
 .PHONY: m7-relocatable-rt m7-relocatable-plus
 
-# Full M7 link gate. It currently reports the missing audio, USB MIDI, and
-# button backends; when those land, the same target must produce a real ELF.
+# Full M7 link gate. This produces an ELF at each board's application origin;
+# packaging and physical validation remain separate gates.
 $(LPB)/composer.elf: $(LPB)/composer.partial.o $(ROOT)/apps/composer/app_imx.ld
 	@test -n "$(M7_ORIGIN)" && test -n "$(M7_FLASH_LENGTH)"
 	$(CC) $< $(LP_LINK) -L$(LIBPLAY_DIR)/libplay/boards/imx \
@@ -173,6 +172,21 @@ m7-link-plus:
 		EXTRA_CFLAGS=-DLIBPLAY_BOARD_PLUS \
 		M7_ORIGIN=0x60030000 M7_FLASH_LENGTH=0x1d0000
 .PHONY: m7-link-rt m7-link-plus
+
+# Raw application binaries are for PlayEmu development only. The production
+# update container and physical-board safety checks have not been defined.
+$(LPB)/composer.bin: $(LPB)/composer.elf
+	$(OBJCOPY) -O binary $< $@
+PLAYEMU_QEMU ?= $(ROOT)/../playemu/.qemu-src/build/qemu-system-arm
+m7-boot-rt: m7-link-rt
+	$(OBJCOPY) -O binary build/lp_m7_rt/composer.elf build/lp_m7_rt/composer.bin
+	$(PYTHON) $(ROOT)/tools/check_m7_moth_boot.py --qemu $(PLAYEMU_QEMU) \
+		--machine play-rt --image build/lp_m7_rt/composer.bin
+m7-boot-plus: m7-link-plus
+	$(OBJCOPY) -O binary build/lp_m7_plus/composer.elf build/lp_m7_plus/composer.bin
+	$(PYTHON) $(ROOT)/tools/check_m7_moth_boot.py --qemu $(PLAYEMU_QEMU) \
+		--machine play-plus --image build/lp_m7_plus/composer.bin
+.PHONY: m7-boot-rt m7-boot-plus
 
 # Flash budget (app window 0xB1000): UI-only code is not on the audio or
 # sequencer path, so it builds for size.  Engine, FX, seq, model and main.c

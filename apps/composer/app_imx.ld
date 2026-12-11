@@ -1,6 +1,6 @@
 /* Candidate Moth pool allocation for Play RT and Play+.
  * Pass APP_ORIGIN and APP_FLASH_LENGTH from the selected board. This script
- * is exercised by apps/port_probe; the full composer is not linked here yet.
+ * links both composer variants and is exercised by apps/port_probe.
  * Physical RAM ranges are supplied by moth-sdk.
  */
 INCLUDE memory.ld
