@@ -188,6 +188,8 @@ original **RT Play** and **Play+** is tracked in
 RAM maps, startup paths and firmware update contracts differ, so the current
 K66 `.ppf` must not be used as an RT or Play+ image. The SDK now identifies all
 three boards, but their hardware backends and Moth images remain to be ported.
+The small `apps/port_probe` target compiles Moth's scale quantizer for both M7
+boards and verifies it in PlayEmu with `make -C apps/port_probe check`.
 
 ## Layout
 
