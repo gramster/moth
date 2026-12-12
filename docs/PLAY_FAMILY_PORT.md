@@ -1,6 +1,6 @@
 # Play-family port of Moth
 
-Status: K66 is the only hardware-tested Moth target. Play RT and Play+ have complete development images that boot in PlayEmu QEMU with a serialized Moth project. Four physical RT Play custom-image attempts have returned to emergency recovery; normal stock boot was restored after each. Play+ has not been tried on hardware. This plan keeps the targets distinct because they have different application origins and potentially different board wiring.
+Status: K66 is the only hardware-tested Moth target. Play RT and Play+ have complete development images that boot in PlayEmu QEMU with a serialized Moth project. Four physical RT Play custom-image attempts have returned to emergency recovery; normal stock boot was restored after each. The first physical Play+ Moth update reached 100%, then hung; stock was restored through emergency reflash. Small Play+ display and pad diagnostics run after an update but show only a lit backlight after cold power-on. This plan keeps the targets distinct because they have different application origins and potentially different board wiring.
 
 ## Current verification boundary
 
@@ -21,7 +21,7 @@ host tests compare those values with its C board API.
 | --- | --- | --- | --- |
 | Play K66 | Packaged image | Project and sample resume, both keypad buses, all 15 knob slots, USB and DIN MIDI input/output, EVE swaps and audible PCM in QEMU | Moth baseline tested |
 | Play RT | Linked development ELF, raw binary and offline update candidate | Project and sample resume, both keypad buses, Shift, all 15 knob slots and encoder input, USB and DIN MIDI input/output, EVE swaps, audible PCM; standalone SDK peripheral probes | First Moth update attempt entered a repeated flash / valid-firmware prompt loop; no app boot observed |
-| Play+ | Linked development ELF, raw binary and offline update candidate | Project and sample resume, both keypad buses, Shift, all 15 knob slots and encoder input, USB and DIN MIDI input/output, EVE swaps, audible PCM; standalone SDK peripheral probes | Untested |
+| Play+ | Linked development ELF, raw binary and offline update candidate | Project and sample resume, both keypad buses, Shift, all 15 knob slots and encoder input, USB and DIN MIDI input/output, EVE swaps, audible PCM; standalone SDK peripheral probes | Moth update hung at 100%; small display and pad diagnostics work after update, but cold start remains black |
 
 `make -C apps/composer k66-integration`, `m7-integration-rt` and `m7-integration-plus` run Moth in PlayEmu QEMU. The host build of `tools/make_qemu_project.c` only creates a project fixture with Moth's production serializer; it does not run Moth's host simulator. The QEMU image mounts a disposable FAT32 card under ignored `build/` and never copies factory SD content into git.
 
@@ -225,7 +225,20 @@ state. The Play+ has no separate visible status LED, but its pads could
 display a boot error once the LPSPI4 clock is available. A minimal
 display-plus-pad-LED transport image is staged at
 `../play-ce/build/playplus-hardware-check/PlayPlus_LedM_01.ppf` for physical
-warm-path validation before the SDK uses pad error codes.
+warm-path validation before adding SDK pad error codes.
+The physical pad diagnostic did light the top-left pad green and showed a
+blue display after the update. After full power removal, its backlight lit
+but neither the display nor pad did. SDK commit `620d3e0` adds an optional
+`LIBPLAY_BOOT_PAD_MARKER` diagnostic at the SEMC initialization boundary.
+The separate Play+ Moth diagnostic image enables it; ordinary SDK builds do
+not. A green top-left pad means SEMC initialization returned success. A
+colored top-left pad with up to 15 additional green pads encodes a failure
+class and low nibble. The marker requires PLL2 PFD2, so no light on cold
+start would remain ambiguous. The diagnostic image is
+`apps/composer/build/lp_m7_plus_pad/PlayPlus_MothPad.ppf`, SHA-256
+`82731462d14e7bd33ef99c4bdc6c88e58af31fd160014587d76ba6970c1059f0`.
+It passed the full Play+ Moth QEMU integration and stock-layout package
+extraction checks. Its physical result is pending.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
