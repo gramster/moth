@@ -254,7 +254,20 @@ only this image under the stock-style filename `PlayPlus_v1.3.0.ppf`;
 original firmware files were moved to `/Firmware-inactive`. The true stock
 1.3.0 file remains separately at
 `/Users/gram/Downloads/PlayPlus_CE_First_Hardware_Test/01_stock_recovery/Firmware/PlayPlus_v1.3.0.ppf`.
-The stage image's physical result is pending.
+The first stage image stopped at two green pads on both warm and cold boots.
+This places the stop after SDRAM BSS clear and before the earlier time
+calibration marker. SDK commit `257a3d0` places new markers around the timer:
+three pads immediately before `hal_init`, four after its initial debug-state
+writes, five after GPT1/DWT initialization and six after successful cycle
+calibration. A failed calibration requests all 16 green pads. Seven through
+ten mark exception, USB, input and SysTick setup; eleven marks the call to
+Moth's `main()`. The second image is
+`apps/composer/build/lp_m7_plus_pad/PlayPlus_Stages_02.ppf`, SHA-256
+`2a0662551821dec266cb9d9bacb8a05e243ec99a179a3dc7c799a9aada07ead0`.
+It passed the full Play+ QEMU integration and package extraction checks and
+is staged as the card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. The first stage
+image is archived as `/Firmware-inactive/PlayPlus_Stages_01.ppf`. The second
+image's physical result is pending.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
