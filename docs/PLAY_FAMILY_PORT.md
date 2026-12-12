@@ -338,8 +338,20 @@ bits do not read back. The probe image is
 `apps/composer/build/lp_m7_plus_source_probe/PlayPlus_SourceProbe.ppf`,
 SHA-256 `f5569afd6f9543bdec743304880b6e466596df49585f43ec17f3302ccdfda5bf`.
 It deliberately halts before Moth, passed stock-layout package extraction,
-and is staged as the card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. Its physical
-result is pending.
+and was staged as the card's sole `/Firmware/PlayPlus_v1.3.0.ppf`.
+The physical source probe lit 12 pads, confirming GPT1 counts from
+`ipg_clk` while its 24 MHz oscillator input remains stopped. SDK commit
+`0782630` now tries the oscillator first and falls back to a prescaled IPG
+clock, deriving its rate from the live CCM clock tree. PlayEmu previously
+hardcoded 24 MHz for every GPT source; its model was updated to use the
+CCM-derived IPG rate. The full Moth integration passed in QEMU with both
+the normal oscillator path and a forced IPG path. The next physical image is
+`apps/composer/build/lp_m7_plus_ipg_fallback/PlayPlus_IpgFallback.ppf`,
+SHA-256 `0eefdcddac460a384210a0c9d06a7eed30a2e93e49d7f13be3aeb558a0930d6d`.
+It passed stock-layout package extraction and is staged as the card's sole
+`/Firmware/PlayPlus_v1.3.0.ppf`. Its diagnostic guard shows 13 pads if GPT1
+still does not move, 16 if calibration fails, and 11 on entry to Moth's
+`main()`. Its physical result is pending.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
