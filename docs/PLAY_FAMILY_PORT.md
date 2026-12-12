@@ -325,7 +325,20 @@ motion before calibration. The next full Moth image is
 It passed Play+ QEMU integration and package extraction, and is staged as
 the card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. If GPT1 still does not
 move, it will halt with 13 green pads; if calibration returns failure, it
-will halt with 16. Eleven pads mark the call to Moth's `main()`. Its physical
+will halt with 16. Eleven pads mark the call to Moth's `main()`.
+The GPT reset image again left 13 pads on hardware: the oscillator-backed
+GPT1 count did not advance. Tracker CE's i.MX port uses SysTick and DWT for
+general timekeeping and QTMR for scheduled MIDI clock callbacks; it does not
+use GPT1 for `micros()`. Its board clock setup also explicitly starts and
+selects the 24 MHz oscillator. SDK commit `7e2bb7e` adds a one-shot probe
+of GPT1's clock gate, control register and alternate peripheral-clock input.
+It sends 12 green pads if GPT1 advances on `ipg_clk`, 13 if it still does not,
+14 if the GPT gates read back closed, and 15 if the oscillator-mode control
+bits do not read back. The probe image is
+`apps/composer/build/lp_m7_plus_source_probe/PlayPlus_SourceProbe.ppf`,
+SHA-256 `f5569afd6f9543bdec743304880b6e466596df49585f43ec17f3302ccdfda5bf`.
+It deliberately halts before Moth, passed stock-layout package extraction,
+and is staged as the card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. Its physical
 result is pending.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
