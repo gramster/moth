@@ -1,6 +1,11 @@
 # Play-family port of Moth
 
-Status: K66 is the only hardware-tested Moth target. Play RT and Play+ have complete development images that boot in PlayEmu QEMU with a serialized Moth project. Four physical RT Play custom-image attempts have returned to emergency recovery; normal stock boot was restored after each. The first physical Play+ Moth update reached 100%, then hung; stock was restored through emergency reflash. Small Play+ display and pad diagnostics run after an update but show only a lit backlight after cold power-on. This plan keeps the targets distinct because they have different application origins and potentially different board wiring.
+Status: Moth is hardware-tested on Play K66 and now boots on Play+. The Play+
+display and main encoder work, but pad input is unresponsive and several
+buttons and knobs have incorrect or missing physical mappings. Play RT has
+complete QEMU integration but four physical custom-image attempts returned
+to emergency recovery; stock boot was restored after each. The targets have
+different application origins and potentially different board wiring.
 
 ## Current verification boundary
 
@@ -21,7 +26,7 @@ host tests compare those values with its C board API.
 | --- | --- | --- | --- |
 | Play K66 | Packaged image | Project and sample resume, both keypad buses, all 15 knob slots, USB and DIN MIDI input/output, EVE swaps and audible PCM in QEMU | Moth baseline tested |
 | Play RT | Linked development ELF, raw binary and offline update candidate | Project and sample resume, both keypad buses, Shift, all 15 knob slots and encoder input, USB and DIN MIDI input/output, EVE swaps, audible PCM; standalone SDK peripheral probes | First Moth update attempt entered a repeated flash / valid-firmware prompt loop; no app boot observed |
-| Play+ | Linked development ELF, raw binary and offline update candidate | Project and sample resume, both keypad buses, Shift, all 15 knob slots and encoder input, USB and DIN MIDI input/output, EVE swaps, audible PCM; standalone SDK peripheral probes | Moth update hung at 100%; small display and pad diagnostics work after update, but cold start remains black |
+| Play+ | Packaged hardware candidate | Project and sample resume, both keypad buses, Shift, all 15 knob slots and encoder input, USB and DIN MIDI input/output, EVE swaps, audible PCM; standalone SDK peripheral probes | Moth boots and displays its UI; main encoder works, but pads do not respond and button/knob mappings need physical survey |
 
 `make -C apps/composer k66-integration`, `m7-integration-rt` and `m7-integration-plus` run Moth in PlayEmu QEMU. The host build of `tools/make_qemu_project.c` only creates a project fixture with Moth's production serializer; it does not run Moth's host simulator. The QEMU image mounts a disposable FAT32 card under ignored `build/` and never copies factory SD content into git.
 
@@ -407,13 +412,19 @@ Its source is
 `/Volumes/EXT4T/gram/repos/moth/apps/composer/build/lp_m7_plus_32k_fallback/PlayPlus_32kFallback.ppf`.
 Green pad stages 6–11 cover timer calibration through entry to Moth's
 `main()`; 12–16 report timer failures.
-It passes Play+ QEMU integration and stock-layout package extraction and is
-staged as the card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. Twelve pads mean
-too few GPT ticks arrived during the calibration wait, 14 mean the measured
-core rate is too low, 15 mean it is too high, and 16 mean the derived GPT
-reference rate is unusable. Thirteen pads still mean GPT1 stopped in the
-early guard; eleven mean Moth's `main()` was reached. Its physical result
-is pending.
+On physical Play+, this image boots Moth and renders the UI. The main
+encoder responds, and some buttons and knobs respond with incorrect or
+incomplete mapping. Pads have shown no response. A survey build, gated by
+`COMPOSER_INPUT_SURVEY`, reports SDK keypad readiness/errors and raw pad,
+button and knob IDs as transient on-screen labels. It observes the SDK
+input APIs without embedding board mappings in Moth. Its source image is
+`/Volumes/EXT4T/gram/repos/moth/apps/composer/build/lp_m7_plus_input_survey/PlayPlus_InputSurvey.ppf`,
+SHA-256 `f10840411dffb4c672eae8656ab8f8f73ff15c0d8b6f9f82767fb5cf4373bb3f`.
+The survey image was copied over the previous Moth candidate as the sole
+active firmware on the Play+ card and the card was ejected. The screen
+reports keypad readiness, CFG readback, error and poll counts at idle; a
+pressed pad or button reports its SDK ID, and a turned knob reports its raw
+slot. Normal input actions are intentionally suppressed in this build.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed

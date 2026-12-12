@@ -20,6 +20,19 @@
 #include "mod_audio.h"
 #include "engine/engines/fm.h"
 #include "autom_apply.h"
+#if defined(COMPOSER_INPUT_SURVEY)
+/* Temporary physical-control survey. Hardware access remains in libplay. */
+static uint32_t survey_last_event_ms;
+static uint32_t survey_next_status_ms;
+
+static void survey_toast(const char *kind, unsigned id, unsigned value)
+{
+    char detail[40];
+    ui_snprintf(detail, sizeof detail, "ID %u VALUE %u", id, value);
+    u3_toast(kind, detail);
+    survey_last_event_ms = hal_millis();
+}
+#endif
 uint32_t g_core_cycles_per_us;
 uint32_t g_audio_period_cycles;
 
@@ -1571,7 +1584,16 @@ int main(void)
                 midi_io_service();
 
                 hal_debug_sub = 5;
+#if defined(COMPOSER_INPUT_SURVEY)
+                for (int slot = 0; slot < HAL_KNOBS15; ++slot) {
+                    int delta = hal_knobs15_take_delta(slot);
+                    if (delta != 0)
+                        survey_toast("KNOB SLOT", (unsigned)slot,
+                                     (unsigned)(delta < 0 ? 0 : 1));
+                }
+#else
                 knob_poll();
+#endif
 #ifdef SIM_BUILD
                 control_pendsv();
                 sim_harness_poll();
@@ -1584,21 +1606,51 @@ int main(void)
 #endif
                 if (detents) {
                     had_input = 1;
+#if defined(COMPOSER_INPUT_SURVEY)
+                    survey_toast("MAIN ENCODER", 0u,
+                                 (unsigned)(detents < 0 ? 0 : 1));
+#else
                     u1_nav_adjust(detents, 0, 0);
                     if (g_shift) g_u1_shift_map_block = 1; /* Shift+encoder */
+#endif
                 }
                 hal_debug_sub = 7;
                 while (hal_input_poll(&ev)) {
+#if !defined(COMPOSER_INPUT_SURVEY)
                     int was_shift = g_shift;
+#endif
 
                     had_input = 1;
+#if defined(COMPOSER_INPUT_SURVEY)
+                    if (ev.value != 0 &&
+                        (ev.type == HAL_EV_PAD || ev.type == HAL_EV_BUTTON))
+                        survey_toast(ev.type == HAL_EV_PAD ? "PAD" : "BUTTON",
+                                     ev.id, (unsigned)ev.value);
+#else
                     if (ev.type == HAL_EV_PAD) pad_event(&ev);
                     else if (ev.type == HAL_EV_BUTTON) button_event(&ev);
                     /* Shift was down before and after: this was another key. */
                     if (was_shift && g_shift &&
                         (ev.type == HAL_EV_PAD || ev.type == HAL_EV_BUTTON))
                         g_u1_shift_map_block = 1;
+#endif
                 }
+
+#if defined(COMPOSER_INPUT_SURVEY)
+                if ((int32_t)(now_ms - survey_next_status_ms) >= 0 &&
+                    (uint32_t)(now_ms - survey_last_event_ms) >= 2000u) {
+                    hal_keypad_status_t ks;
+                    char detail[40];
+                    hal_keypad_get_status(&ks);
+                    ui_snprintf(detail, sizeof detail,
+                                "R%u C%02X/%02X E%u P%u",
+                                (unsigned)ks.ready, (unsigned)ks.cfg[0],
+                                (unsigned)ks.cfg[1], (unsigned)ks.errors,
+                                (unsigned)ks.polls);
+                    u3_toast("KEYPAD STATUS", detail);
+                    survey_next_status_ms = now_ms + 5000u;
+                }
+#endif
 
                 if (g_bt_takeover_gen != s_last_takeover_gen) {
                     s_last_takeover_gen = g_bt_takeover_gen;
