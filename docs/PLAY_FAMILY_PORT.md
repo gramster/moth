@@ -238,7 +238,23 @@ start would remain ambiguous. The diagnostic image is
 `apps/composer/build/lp_m7_plus_pad/PlayPlus_MothPad.ppf`, SHA-256
 `82731462d14e7bd33ef99c4bdc6c88e58af31fd160014587d76ba6970c1059f0`.
 It passed the full Play+ Moth QEMU integration and stock-layout package
-extraction checks. Its physical result is pending.
+extraction checks. On the physical Play+ it stalled on the updater's 100%
+screen with the top-left pad green. After full power removal and restart,
+the screen was black and the top-left pad again lit green. Therefore the
+reset handler and SEMC initialization complete on both paths; the failure is
+later in startup. SDK commit `9af95ad` extends the opt-in marker with a
+stage count: one pad after SEMC, two after SDRAM BSS clear, three after time
+calibration, four after exception setup, five after USB, six after input,
+seven after SysTick and eight before Moth's `main()`. The staged image is
+`apps/composer/build/lp_m7_plus_pad/PlayPlus_Stages_01.ppf`, SHA-256
+`7a978549ed86aee80eba64095ec97f7104d941a7e6b4325c4d838daddf4948aa`.
+It passed the full Play+ QEMU integration and package extraction checks.
+For a deterministic emergency update, the SD card's `/Firmware` contains
+only this image under the stock-style filename `PlayPlus_v1.3.0.ppf`;
+original firmware files were moved to `/Firmware-inactive`. The true stock
+1.3.0 file remains separately at
+`/Users/gram/Downloads/PlayPlus_CE_First_Hardware_Test/01_stock_recovery/Firmware/PlayPlus_v1.3.0.ppf`.
+The stage image's physical result is pending.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
