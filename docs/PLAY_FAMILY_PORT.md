@@ -176,7 +176,13 @@ POWER_SET and POWER_RESET in a related board pin inventory. The diagnostic
 never configured them. A follow-up image that applies the stock-observed
 levels before the display probe is staged at
 `../play-ce/build/playplus-hardware-check/PlayPlus_Pwr_01.ppf`. Its physical
-result is pending, so the SDK power-latch contract remains unconfirmed.
+test still failed to start after a full power disconnect. Its reset handler,
+however, did not configure FlexRAM before using a stack at `0x20058000`, so
+that result does not isolate the power outputs. A revised diagnostic at
+`../play-ce/build/playplus-hardware-check/PlayPlus_Boot_01.ppf` sets the
+stock Play+ FlexRAM allocation at the very start of reset, then configures
+the candidate power outputs. Physical cold-boot validation is pending; the
+SDK power-latch contract remains unconfirmed.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
