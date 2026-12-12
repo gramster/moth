@@ -369,6 +369,19 @@ the preserved stock Play+ 1.3.0 layout, SHA-256
 `6ff91e883a87ca0bf1c19cb74f068d3df3586a9be0f55217f024eacde0d51718`.
 Its source image is
 `/Volumes/EXT4T/gram/repos/moth/apps/composer/build/lp_m7_plus_ratio_probe/PlayPlus_RatioProbe.ppf`.
+
+The ratio probe lit pads 2, 3, 5, 11, and 15 (one-based) on both warm and
+cold boot. This encodes 17,430 DWT cycles per GPT tick. It establishes a
+much slower timer tick than the SDK's estimated roughly 1 MHz fallback,
+but alone does not identify the CPU clock. SDK commit `bf9c3e4` adds a
+combined one-frame probe: red pad bits report the GPT prescaler register,
+green bits the current DWT/GPT ratio, and blue bits a ratio after selecting
+the GPT's independent 32 kHz clock with no prescaler. A zero-count source
+reports all 16 bits set. The new image was staged as the sole active
+firmware, SHA-256
+`688fd552db9a33d48e784cc184bdc037c0aa939dbdd396d7e244ab84989e400d`.
+Its source is
+`/Volumes/EXT4T/gram/repos/moth/apps/composer/build/lp_m7_plus_clock_probe/PlayPlus_ClockProbe.ppf`.
 It passes Play+ QEMU integration and stock-layout package extraction and is
 staged as the card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. Twelve pads mean
 too few GPT ticks arrived during the calibration wait, 14 mean the measured
