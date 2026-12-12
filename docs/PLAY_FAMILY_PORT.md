@@ -382,6 +382,31 @@ firmware, SHA-256
 `688fd552db9a33d48e784cc184bdc037c0aa939dbdd396d7e244ab84989e400d`.
 Its source is
 `/Volumes/EXT4T/gram/repos/moth/apps/composer/build/lp_m7_plus_clock_probe/PlayPlus_ClockProbe.ppf`.
+
+The combined probe showed, in one-based pad order, blue at 1, white at 2,
+green at 3, off at 4, green at 5, red at 6, off at 7, purple at 8, off at
+9, red at 10, green at 11, red at 12–14, green at 15, and off at 16.
+The physical Play+ LED chain swaps the red and blue channels of the SDK's
+provisional mapping. Decoded by the actual wire colors, the GPT prescaler
+register is 131 (divide by 132), the existing-source ratio is 17,430
+DWT cycles/tick, and the 32 kHz source ratio is 15,010 DWT cycles/tick.
+The 32 kHz GPT source works. Assuming a 32,768 Hz reference, those ratios
+suggest a roughly 492 MHz core and 3.7 MHz GPT peripheral input; absolute
+rates remain unverified because the low-frequency reference has not been
+measured independently.
+
+SDK commit `11f8cbc` tries the working 32 kHz source before the IPG fallback
+when the 24 MHz GPT input is stopped. It calibrates DWT against the 32 kHz
+counter and uses DWT for microsecond resolution, and it corrects the Play+
+LED red/blue mapping. PlayEmu now models that GPT source. Both M7 SDK time
+probes pass in QEMU with the 32 kHz path forced, and the full Moth Play+
+integration passes with that forced path and with the hardware candidate's
+normal path. The full candidate is the card's sole active firmware,
+SHA-256 `e02351bbe35d75dc5b975e9900fe994c9a08cfe15654ea9b374f8597d4114418`.
+Its source is
+`/Volumes/EXT4T/gram/repos/moth/apps/composer/build/lp_m7_plus_32k_fallback/PlayPlus_32kFallback.ppf`.
+Green pad stages 6–11 cover timer calibration through entry to Moth's
+`main()`; 12–16 report timer failures.
 It passes Play+ QEMU integration and stock-layout package extraction and is
 staged as the card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. Twelve pads mean
 too few GPT ticks arrived during the calibration wait, 14 mean the measured
