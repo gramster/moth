@@ -180,6 +180,7 @@ m7-package-plus: m7-link-plus
 	$(OBJCOPY) -O binary build/lp_m7_plus/composer.elf build/lp_m7_plus/composer.bin
 	$(PYTHON) $(LIBPLAY_DIR)/tools/make_m7_image.py --board plus \
 		--elf build/lp_m7_plus/composer.elf --input build/lp_m7_plus/composer.bin \
+		$(if $(PLUS_STOCK_PPF),--stock-plus-ppf "$(PLUS_STOCK_PPF)") \
 		--output build/lp_m7_plus/PlayPlus_Moth.ppf
 .PHONY: m7-package-rt m7-package-plus
 
@@ -198,9 +199,11 @@ m7-package-integration-rt: m7-package-rt $(ROOT)/build/qemu-project.img
 		--image build/lp_m7_rt/package-extract/play-rt.bin \
 		--sd-card $(ROOT)/build/qemu-project.img
 m7-package-integration-plus: m7-package-plus $(ROOT)/build/qemu-project.img
+	@test -n "$(PLUS_STOCK_PPF)" || { echo "PLUS_STOCK_PPF is required for the stock-layout integration gate"; exit 1; }
 	@mkdir -p build/lp_m7_plus/package-extract
 	$(PLAYEMU_PPF_EXTRACT) build/lp_m7_plus/PlayPlus_Moth.ppf build/lp_m7_plus/package-extract
-	cmp build/lp_m7_plus/composer.bin build/lp_m7_plus/package-extract/play-plus.bin
+	$(PYTHON) $(ROOT)/tools/check_padded_image.py \
+		build/lp_m7_plus/composer.bin build/lp_m7_plus/package-extract/play-plus.bin
 	$(PYTHON) $(ROOT)/tools/check_m7_integration.py \
 		--qemu $(PLAYEMU_QEMU) --nm $(CROSS)nm --machine play-plus \
 		--elf build/lp_m7_plus/composer.elf \

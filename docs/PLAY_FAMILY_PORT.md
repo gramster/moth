@@ -112,8 +112,8 @@ stops SysTick in the shared M7 startup, before data initialization. The
 original stock RT reset entry calls its watchdog initializer at
 `0x6002e258` before copying data. With the updated SDK, the RT and Play+
 memory probes and both full Moth integration gates pass in PlayEmu. That
-startup revision alone has not established a physical boot. The stock RT application passes
-the selected filename to the bootloader through `/Firmware/_fwinfo` and
+startup revision alone has not established a physical boot. The stock RT
+application passes the selected filename to the bootloader through `/Firmware/_fwinfo` and
 resets; the supplied PPF starts at `0x60020000` and omits the bootloader's
 validation code. A device-specific CRC or signature rule therefore remains
 unresolved.
@@ -147,6 +147,18 @@ unknown. Tracker CE's i.MX build emits a plain Intel HEX `.ptf` directly
 with `objcopy`, without an application signing or CRC step, and passes the
 selected filename to its bootloader via `/Firmware/_fwinfo`; its bootloader
 rules have not been shown to match Play's.
+
+For the first physical Play+ trial, SDK commit `549aa12` adds a validated
+single-stream Play+ package using the user's stock 1.3.0 HEX record layout.
+That stock PPF matches the one on the mounted Play+ SD card, SHA-256
+`535a903dffea93b9e624c7d0f613823812f7f7b1df74c91e93e3e93e8de94876`.
+The generated `apps/composer/build/lp_m7_plus/PlayPlus_Moth.ppf` has SHA-256
+`fd0867d7ddd1dcb0713ccf2d80ebe7c828de3540336d2d2c5d9dae8ef593a457`.
+The SDK's stock-image round trip is byte-identical, and PlayEmu's independent
+extractor recovered the linked 703,116 Moth bytes plus 741,336 erased bytes.
+The complete packaged Play+ project, controls, LED, MIDI, display and audio
+gate passed. The file was copied to the Play+ card for a user test; physical
+boot is pending.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
