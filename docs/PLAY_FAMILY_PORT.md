@@ -351,7 +351,19 @@ SHA-256 `0eefdcddac460a384210a0c9d06a7eed30a2e93e49d7f13be3aeb558a0930d6d`.
 It passed stock-layout package extraction and is staged as the card's sole
 `/Firmware/PlayPlus_v1.3.0.ppf`. Its diagnostic guard shows 13 pads if GPT1
 still does not move, 16 if calibration fails, and 11 on entry to Moth's
-`main()`. Its physical result is pending.
+`main()`.
+The first IPG fallback image lit 16 pads on hardware: the early guard saw
+GPT1 move, but cycle calibration returned zero. SDK commit `6366d0e` now
+distinguishes its failure reasons. The next image is
+`apps/composer/build/lp_m7_plus_ipg_fallback/PlayPlus_IpgError.ppf`, SHA-256
+`76d8f3381974a34becf8541b5750e99766eb984bed567dbccad28c7bd8eefd4b`.
+It passes Play+ QEMU integration and stock-layout package extraction and is
+staged as the card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. Twelve pads mean
+too few GPT ticks arrived during the calibration wait, 14 mean the measured
+core rate is too low, 15 mean it is too high, and 16 mean the derived GPT
+reference rate is unusable. Thirteen pads still mean GPT1 stopped in the
+early guard; eleven mean Moth's `main()` was reached. Its physical result
+is pending.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
