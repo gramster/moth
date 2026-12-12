@@ -296,6 +296,12 @@ when calibration succeeds, or 16 green pads if it returns failure:
 `apps/composer/build/lp_m7_plus_timer_result/PlayPlus_TimerResult.ppf`,
 SHA-256 `6b2b39006bf3871009c144fc816cb3f06b093d776558ec34437568342fec9211`.
 It passed Play+ QEMU integration and package extraction and is staged as the
+card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. On hardware it lit no pads,
+so neither calibration result marker was sent. The next one-shot image
+marks the return from `hal_time_imx_init()` alone, before calibration, as
+five green pads: `apps/composer/build/lp_m7_plus_pad5/PlayPlus_Once05.ppf`,
+SHA-256 `cba29af241886acda48d450d52680c45d74128a8e6f479d9c84bb6968a8219a7`.
+It passed Play+ QEMU integration and package extraction and is staged as the
 card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. Its physical result is pending.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
