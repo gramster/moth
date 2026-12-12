@@ -249,14 +249,14 @@ seven after SysTick and eight before Moth's `main()`. The staged image is
 `apps/composer/build/lp_m7_plus_pad/PlayPlus_Stages_01.ppf`, SHA-256
 `7a978549ed86aee80eba64095ec97f7104d941a7e6b4325c4d838daddf4948aa`.
 It passed the full Play+ QEMU integration and package extraction checks.
-For a deterministic emergency update, the SD card's `/Firmware` contains
-only this image under the stock-style filename `PlayPlus_v1.3.0.ppf`;
+For the first deterministic emergency update, the SD card's `/Firmware`
+contained only this image under the stock-style filename `PlayPlus_v1.3.0.ppf`;
 original firmware files were moved to `/Firmware-inactive`. The true stock
 1.3.0 file remains separately at
 `/Users/gram/Downloads/PlayPlus_CE_First_Hardware_Test/01_stock_recovery/Firmware/PlayPlus_v1.3.0.ppf`.
 The first stage image stopped at two green pads on both warm and cold boots.
-This places the stop after SDRAM BSS clear and before the earlier time
-calibration marker. SDK commit `257a3d0` places new markers around the timer:
+This confirms SDRAM BSS clear but does not yet prove where execution stopped.
+SDK commit `257a3d0` places new markers around the timer:
 three pads immediately before `hal_init`, four after its initial debug-state
 writes, five after GPT1/DWT initialization and six after successful cycle
 calibration. A failed calibration requests all 16 green pads. Seven through
@@ -265,9 +265,16 @@ Moth's `main()`. The second image is
 `apps/composer/build/lp_m7_plus_pad/PlayPlus_Stages_02.ppf`, SHA-256
 `2a0662551821dec266cb9d9bacb8a05e243ec99a179a3dc7c799a9aada07ead0`.
 It passed the full Play+ QEMU integration and package extraction checks and
-is staged as the card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. The first stage
+was staged as the card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. The first stage
 image is archived as `/Firmware-inactive/PlayPlus_Stages_01.ppf`. The second
-image's physical result is pending.
+image again left two green pads on hardware. This repeated result suggests
+later marker frames are not replacing the second frame, so it does not yet
+identify the timer as the failure point. SDK commit `22cad97` adds an opt-in
+diagnostic rearm of the LPSPI4/DMA LED sender after each stage frame. The
+third image is `apps/composer/build/lp_m7_plus_pad/PlayPlus_Stages_03.ppf`,
+SHA-256 `a944cbb25cbf6b69f500ac375ac456a3466656d840cea9d60c575f486b8a3050`.
+It passed Play+ QEMU integration and package extraction and is staged as the
+card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. Its physical result is pending.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
