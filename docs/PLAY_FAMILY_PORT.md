@@ -357,6 +357,17 @@ GPT1 move, but cycle calibration returned zero. SDK commit `6366d0e` now
 distinguishes its failure reasons. The next image is
 `apps/composer/build/lp_m7_plus_ipg_fallback/PlayPlus_IpgError.ppf`, SHA-256
 `76d8f3381974a34becf8541b5750e99766eb984bed567dbccad28c7bd8eefd4b`.
+
+The physical result was 15 pads: the inferred GPT tick rate makes the
+measured core rate exceed 1200 MHz. This does not establish a faster CPU;
+the GPT reference rate may be wrong. A one-shot ratio probe now displays the
+observed DWT cycles per GPT tick as a 16-bit pad pattern, least significant
+bit at the top-left pad. It does not use the inferred GPT rate for the
+measurement. The image is the card's sole active firmware, packaged against
+the preserved stock Play+ 1.3.0 layout, SHA-256
+`0761c52de5a374e4f2c579b2cbe200da56799ac6d29be7f413887d1b9a81c0b6`.
+Its source image is
+`/Volumes/EXT4T/gram/repos/moth/apps/composer/build/lp_m7_plus_ratio_probe/PlayPlus_RatioProbe.ppf`.
 It passes Play+ QEMU integration and stock-layout package extraction and is
 staged as the card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. Twelve pads mean
 too few GPT ticks arrived during the calibration wait, 14 mean the measured
