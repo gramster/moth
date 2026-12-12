@@ -167,7 +167,16 @@ SEMC initialization also runs before display setup and loops on clock/SEMC
 failure. QEMU's synthetic bootloader clock handoff cannot settle either
 physical question. A display-only diagnostic that avoids SEMC is staged in
 `../play-ce/build/playplus-hardware-check/PlayPlus_Disp_01.ppf` for the next
-hardware test.
+hardware test. That diagnostic booted to a blue screen immediately after
+flashing, but did not restart after USB-C power was disconnected and
+reconnected, even with the normal power-button hold. This narrows the
+failure to a cold-boot difference. Stock Play+ configures GPIO1_IO22 and
+GPIO1_IO27 as outputs initially low; Tracker CE labels those same pads
+POWER_SET and POWER_RESET in a related board pin inventory. The diagnostic
+never configured them. A follow-up image that applies the stock-observed
+levels before the display probe is staged at
+`../play-ce/build/playplus-hardware-check/PlayPlus_Pwr_01.ppf`. Its physical
+result is pending, so the SDK power-latch contract remains unconfirmed.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
