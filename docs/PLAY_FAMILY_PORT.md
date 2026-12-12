@@ -288,6 +288,14 @@ one-shot image emits only six green pads after successful GPT1/DWT cycle
 calibration: `apps/composer/build/lp_m7_plus_pad6/PlayPlus_Once06.ppf`,
 SHA-256 `c0b267c56b7155324f0e5690561e500e9b6473be62d3a23f9dbcce40692c7884`.
 It passed Play+ QEMU integration and package extraction and is staged as the
+card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. On hardware it lit no pads,
+which does not distinguish a reported calibration failure (the image filtered
+out that marker) from an earlier stall. SDK commit `44a2f13` allows two
+mutually exclusive one-shot outcomes. The next image emits six green pads
+when calibration succeeds, or 16 green pads if it returns failure:
+`apps/composer/build/lp_m7_plus_timer_result/PlayPlus_TimerResult.ppf`,
+SHA-256 `6b2b39006bf3871009c144fc816cb3f06b093d776558ec34437568342fec9211`.
+It passed Play+ QEMU integration and package extraction and is staged as the
 card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. Its physical result is pending.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
