@@ -183,6 +183,15 @@ that result does not isolate the power outputs. A revised diagnostic at
 stock Play+ FlexRAM allocation at the very start of reset, then configures
 the candidate power outputs. Physical cold-boot validation is pending; the
 SDK power-latch contract remains unconfirmed.
+The FlexRAM-configuring diagnostic booted to blue immediately after update,
+but after a full USB-C power disconnect the display was black while its
+backlight came on. This rules out a simple loss of power. The display driver
+requires an already running PLL2 or USB1 source and returns early if none is
+available; a firmware-update boot may inherit one that cold boot lacks. A
+stage-reporting image at
+`../play-ce/build/playplus-hardware-check/PlayPlus_Stage_01.ppf` uses two
+FT81x power-down pulses before clock/SPI access and repeats its display error
+status as a pulse count. Its physical result is pending.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
