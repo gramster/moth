@@ -312,10 +312,21 @@ advanced; 13 means GPT1 stayed still; 14 means DWT stayed still; 15 means
 both stayed still. The image is
 `apps/composer/build/lp_m7_plus_counter_probe/PlayPlus_CounterProbe.ppf`,
 SHA-256 `da29fe4e77a0f3e4c79e068ff067e8da272f142d9fc1ff8e487a7c24773dc024`.
-The package extracted to the linked binary and is staged as the card's sole
+The package extracted to the linked binary and was staged as the card's sole
 `/Firmware/PlayPlus_v1.3.0.ppf`. The probe deliberately halts before Moth,
-so it does not run the full-app QEMU integration gate. Its physical result
-is pending.
+so it does not run the full-app QEMU integration gate.
+The physical counter probe showed 13 green pads: DWT advanced but GPT1
+did not. The original GPT setup selected the 24 MHz oscillator but omitted
+the software reset and enable-mode initialization in NXP's GPT sequence.
+SDK commit `8464cdc` adds those steps and an opt-in guard that checks GPT1
+motion before calibration. The next full Moth image is
+`apps/composer/build/lp_m7_plus_gpt_fix/PlayPlus_GptFix.ppf`, SHA-256
+`d63462144c7cc59b30e8325edd27c0c772faa5d5fe0bad9e198d642074e010c6`.
+It passed Play+ QEMU integration and package extraction, and is staged as
+the card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. If GPT1 still does not
+move, it will halt with 13 green pads; if calibration returns failure, it
+will halt with 16. Eleven pads mark the call to Moth's `main()`. Its physical
+result is pending.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
