@@ -157,8 +157,17 @@ The generated `apps/composer/build/lp_m7_plus/PlayPlus_Moth.ppf` has SHA-256
 The SDK's stock-image round trip is byte-identical, and PlayEmu's independent
 extractor recovered the linked 703,116 Moth bytes plus 741,336 erased bytes.
 The complete packaged Play+ project, controls, LED, MIDI, display and audio
-gate passed. The file was copied to the Play+ card for a user test; physical
-boot is pending.
+gate passed. In the first physical Play+ test, the update progress reached
+100% and stayed there. After a power cycle, the screen was black. The device
+owner restored stock successfully through emergency reflash. Do not retry
+this Moth image unchanged. Reaching 100% does not establish that Moth's reset
+handler ran. The stock Play+ reset entry programs FlexRAM allocation
+`0xAAAAAAFD`, while the SDK uses `0xAAAAFF55` for both M7 boards. The SDK's
+SEMC initialization also runs before display setup and loops on clock/SEMC
+failure. QEMU's synthetic bootloader clock handoff cannot settle either
+physical question. A display-only diagnostic that avoids SEMC is staged in
+`../play-ce/build/playplus-hardware-check/PlayPlus_Disp_01.ppf` for the next
+hardware test.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
@@ -179,8 +188,7 @@ recessed-reset path would be the documented way back to stock. The manuals
 establish a procedure, not acceptance of a Moth-generated image. Stock-only
 recovery succeeded on the physical RT Play after the first two failed
 custom-image attempts, and normal stock boot returned after the third;
-Play+ recovery is still untested. Verify a stock-to-stock emergency
-restore on Play+ before a Moth install attempt, and keep the SDK's M7
+Play+ emergency recovery succeeded after the failed Moth attempt. Keep the SDK's M7
 `hal_fw_update_available()` false until acceptance and recovery are observed.
 
 `make -C apps/composer display-parity-integration` additionally turns the
