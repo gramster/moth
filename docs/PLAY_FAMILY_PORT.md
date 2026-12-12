@@ -192,6 +192,13 @@ stage-reporting image at
 `../play-ce/build/playplus-hardware-check/PlayPlus_Stage_01.ppf` uses two
 FT81x power-down pulses before clock/SPI access and repeats its display error
 status as a pulse count. Its physical result is pending.
+It showed blue after update, but its cold boot showed a steady backlight
+without observed pulses. Because the update boot was not watched for pulses,
+the marker remains unvalidated. A follow-up diagnostic at
+`../play-ce/build/playplus-hardware-check/PlayPlus_Stg2_01.ppf` adds the
+stock-style watchdog disable and a longer power-down interval to validate
+the marker on the update boot before interpreting cold behavior. The owner
+does not have an SWD probe; no reset PC or fault register has been captured.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
