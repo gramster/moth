@@ -363,7 +363,7 @@ measured core rate exceed 1200 MHz. This does not establish a faster CPU;
 the GPT reference rate may be wrong. A one-shot ratio probe now displays the
 observed DWT cycles per GPT tick as a 16-bit pad pattern, least significant
 bit at the top-left pad. It does not use the inferred GPT rate for the
-measurement. The corrected image is ready to become the card's sole active
+measurement. The corrected image was staged as the card's sole active
 firmware, packaged against
 the preserved stock Play+ 1.3.0 layout, SHA-256
 `6ff91e883a87ca0bf1c19cb74f068d3df3586a9be0f55217f024eacde0d51718`.
