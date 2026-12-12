@@ -282,6 +282,12 @@ emits only stage three, immediately before `hal_init()`, as three green pads:
 `apps/composer/build/lp_m7_plus_pad3/PlayPlus_Once03.ppf`, SHA-256
 `0efbd67f18f439b1d1a08895f1841c45a8160c016c984683411281a41f237ca1`.
 It passed Play+ QEMU integration and package extraction and is staged as the
+card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. On hardware it lit three green
+pads, confirming execution reaches the call to `hal_init()`. The next
+one-shot image emits only six green pads after successful GPT1/DWT cycle
+calibration: `apps/composer/build/lp_m7_plus_pad6/PlayPlus_Once06.ppf`,
+SHA-256 `c0b267c56b7155324f0e5690561e500e9b6473be62d3a23f9dbcce40692c7884`.
+It passed Play+ QEMU integration and package extraction and is staged as the
 card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. Its physical result is pending.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
