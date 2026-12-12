@@ -206,6 +206,16 @@ sequence and the display power-down duration. The next diagnostic at
 previous warm-working display sequence and adds only the same watchdog
 sequence used by Moth's M7 startup. Its warm update result will isolate
 whether that startup routine is implicated.
+The watchdog-only diagnostic returned to blue after the warm update and
+black with a lit backlight after cold start. No FT81x power-down pulses were
+visible on either boot, so that signal cannot identify the cold reset stage
+on this unit. This clears the watchdog routine as the cause of the stage2
+warm regression; the long power-down interval is the remaining changed
+behavior. In
+PlayEmu's bare reset state, the watchdog-only diagnostic reaches `main()`
+but reports display status `6` because no accepted PLL/PFD source is active.
+The emulator's reset clock state is not proof of the physical bootloader's
+handoff. Physical cold-start PC, fault status and mailbox remain unread.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
