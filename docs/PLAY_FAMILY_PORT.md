@@ -302,7 +302,20 @@ marks the return from `hal_time_imx_init()` alone, before calibration, as
 five green pads: `apps/composer/build/lp_m7_plus_pad5/PlayPlus_Once05.ppf`,
 SHA-256 `cba29af241886acda48d450d52680c45d74128a8e6f479d9c84bb6968a8219a7`.
 It passed Play+ QEMU integration and package extraction and is staged as the
-card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. Its physical result is pending.
+card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. On hardware it lit five pads,
+confirming `hal_time_imx_init()` returns. Neither the success nor failure
+marker after `hal_time_imx_calibrate_cycles_per_us()` lit in the preceding
+image. SDK commit `7405fe2` adds an opt-in counter-motion probe before that
+calibration routine. It samples GPT1 and DWT across a short bounded loop,
+then sends exactly one frame and halts: 12 green pads mean both counters
+advanced; 13 means GPT1 stayed still; 14 means DWT stayed still; 15 means
+both stayed still. The image is
+`apps/composer/build/lp_m7_plus_counter_probe/PlayPlus_CounterProbe.ppf`,
+SHA-256 `da29fe4e77a0f3e4c79e068ff067e8da272f142d9fc1ff8e487a7c24773dc024`.
+The package extracted to the linked binary and is staged as the card's sole
+`/Firmware/PlayPlus_v1.3.0.ppf`. The probe deliberately halts before Moth,
+so it does not run the full-app QEMU integration gate. Its physical result
+is pending.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
