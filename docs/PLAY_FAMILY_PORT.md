@@ -406,7 +406,7 @@ counter and uses DWT for microsecond resolution, and it corrects the Play+
 LED red/blue mapping. PlayEmu now models that GPT source. Both M7 SDK time
 probes pass in QEMU with the 32 kHz path forced, and the full Moth Play+
 integration passes with that forced path and with the hardware candidate's
-normal path. The full candidate is the card's sole active firmware,
+normal path. The full candidate was the first physically working Moth image,
 SHA-256 `e02351bbe35d75dc5b975e9900fe994c9a08cfe15654ea9b374f8597d4114418`.
 Its source is
 `/Volumes/EXT4T/gram/repos/moth/apps/composer/build/lp_m7_plus_32k_fallback/PlayPlus_32kFallback.ppf`.
@@ -414,17 +414,71 @@ Green pad stages 6–11 cover timer calibration through entry to Moth's
 `main()`; 12–16 report timer failures.
 On physical Play+, this image boots Moth and renders the UI. The main
 encoder responds, and some buttons and knobs respond with incorrect or
-incomplete mapping. Pads have shown no response. A survey build, gated by
-`COMPOSER_INPUT_SURVEY`, reports SDK keypad readiness/errors and raw pad,
-button and knob IDs as transient on-screen labels. It observes the SDK
-input APIs without embedding board mappings in Moth. Its source image is
+incomplete mapping. Pads have shown no response. The first survey build,
+gated by `COMPOSER_INPUT_SURVEY`, attempted to report SDK keypad status and
+raw pad, button and knob IDs as transient Big Type labels. Its source image is
 `/Volumes/EXT4T/gram/repos/moth/apps/composer/build/lp_m7_plus_input_survey/PlayPlus_InputSurvey.ppf`,
 SHA-256 `f10840411dffb4c672eae8656ab8f8f73ff15c0d8b6f9f82767fb5cf4373bb3f`.
-The survey image was copied over the previous Moth candidate as the sole
-active firmware on the Play+ card and the card was ejected. The screen
-reports keypad readiness, CFG readback, error and poll counts at idle; a
-pressed pad or button reports its SDK ID, and a turned knob reports its raw
-slot. Normal input actions are intentionally suppressed in this build.
+On the physical Play+, its pad LEDs rendered Moth's frame but the display
+stayed black, briefly showing a faint horizontal line when controls moved.
+That result does not establish whether keypad polling or button mapping
+worked. The same image drew the Big Type UI in QEMU, exposing a physical
+display path discrepancy.
+
+The replacement survey skips the Big Type splash and font upload and draws
+eight rows with the EVE ROM font. It shows keypad readiness, both CFG bytes,
+error/poll counts, the last I2C error and event count, and the last raw pad,
+button, knob or main encoder ID. Normal input actions are suppressed. The
+replacement is
+`/Volumes/EXT4T/gram/repos/moth/apps/composer/build/lp_m7_plus_input_survey_rom/PlayPlus_InputSurveyROM.ppf`,
+SHA-256 `b6b1a27c4f09911ff483da48911c6ee5f09722d7e7820a97c43929871a0b3e8f`.
+The extracted application matches the compiled binary; QEMU's EVE display
+list contains the expected survey text, although PlayEmu's screenshot
+renderer does not draw the EVE ROM font. On physical Play+, the text survey
+showed `R0 00/B9 E2`, `I2C 00000007 EV 0`: LPI2C1 failed during keypad
+configuration, while LPI2C2 read back `0xB9`. The SDK previously treated
+that partial failure as all pads unready. Pressing several pads was followed
+by a crash; its cause is not yet known. The subsequent cold boot had a black
+display, consistent with the existing cold-start display failure.
+
+The survey also exposed duplicate raw control IDs: top-row knobs produced
+`0/8`, `1/9`, `2/10`, `3/11`, `4/12`, and the next row `5/13`, `6/14`;
+several buttons similarly alternated between IDs whose mux codes differ by
+eight. Play and several other buttons, the last five knobs, and all pads
+did not register. Stock Play+ v1.3.0 decompilation confirms the SDK's four
+mux select GPIO pins and bit order, and confirms its nonsequential button
+code table. A full QEMU run identified the actual conflict: the SDK's ENC1
+initializer cleared GPIO2_IO17's output direction after the control scanner
+set it. XBAR input 17 is a different signal. The SDK now keeps GPIO2_IO17
+as an output, uses the stock GPIO set/clear registers for mux selection,
+and counts mismatches between selected and observed pin levels. PlayEmu now
+models output readback in GPIO2 PSR. A full QEMU run reports zero mismatches
+and passes project, control, LED, USB MIDI, display, and audio checks.
+
+The next survey also polls the configured keypad chip even when its peer
+fails. It encodes the failing LPI2C status register in `last_error` so the
+left-bus cause can be distinguished from a FIFO timeout or NACK. Its source
+image is
+`/Volumes/EXT4T/gram/repos/moth/apps/composer/build/lp_m7_plus_input_survey_muxdiag/PlayPlus_InputSurveyMuxDiag.ppf`,
+SHA-256 `a833397a2c67f42da33a556a865f1bcf12695432be59d0ab318c5fa3659e8a12`.
+The extracted image matches the compiled binary. It was flashed as the sole
+active firmware on the Play+ card. Its display was blank immediately after
+the update, before input could be tested. Unlike the working ROM-font survey,
+that build still ran Moth's large font upload and splash during boot. This is
+a likely display-path cause; the physical result does not establish a keypad
+polling failure. SDK commit `4c5b9f2` also limits polling of a partially
+configured keypad to one attempt every 20 ms, and a host test verifies the
+configured chip still delivers events.
+
+The next unflashed candidate skips the large font and splash path entirely,
+shows the ROM-font survey first, and waits three seconds before keypad
+polling. This isolates display startup from later input activity. It is
+`/Volumes/EXT4T/gram/repos/moth/apps/composer/build/lp_m7_plus_input_survey_delay/PlayPlus_InputSurveyDelay.ppf`,
+SHA-256 `6786b5ee289d35adf386e65ff99e738b60db55e7820b44837ae39c09f5fb65c6`.
+Its extracted payload matches the compiled image. In QEMU with the new
+`PLAY_I2C1_NO_KEYPAD=1` fault injection, the ROM-font display list continues
+to update after the delay while LPI2C1 NACKs and LPI2C2 remains available;
+the survey shows `R0 00/B9`, `I2C 00040102`, and `M 0/0/0/0`.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed

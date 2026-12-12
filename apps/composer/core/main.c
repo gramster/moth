@@ -24,12 +24,18 @@
 /* Temporary physical-control survey. Hardware access remains in libplay. */
 static uint32_t survey_last_event_ms;
 static uint32_t survey_next_status_ms;
+static uint32_t survey_keypad_start_ms;
+char g_survey_status[48];
+char g_survey_error[48];
+char g_survey_event[48];
+char g_survey_knob[48];
+char g_survey_mux[48];
 
 static void survey_toast(const char *kind, unsigned id, unsigned value)
 {
-    char detail[40];
-    ui_snprintf(detail, sizeof detail, "ID %u VALUE %u", id, value);
-    u3_toast(kind, detail);
+    char *target = kind[0] == 'K' || kind[0] == 'E' ?
+                   g_survey_knob : g_survey_event;
+    ui_snprintf(target, 48u, "%s %u VALUE %u", kind, id, value);
     survey_last_event_ms = hal_millis();
 }
 #endif
@@ -1358,7 +1364,7 @@ int main(void)
     hal_leds_clear();
     hal_leds_show();
     hal_display_init();
-#if !P2_TEXT_UI
+#if !P2_TEXT_UI && !defined(COMPOSER_INPUT_SURVEY)
     if (display_ready()) {
         ui_dl_init(&g_ui_dl);
         boot_splash_draw_early(&g_ui_dl, ui_theme_bigtype());
@@ -1535,6 +1541,11 @@ int main(void)
 
         last_ms = hal_millis();
         main_sched_init(&s_sched, last_ms);
+#if defined(COMPOSER_INPUT_SURVEY)
+        /* Show the survey/status before touching a partially initialized
+         * keypad bus. A later blank screen can then be tied to polling. */
+        survey_keypad_start_ms = last_ms + 3000u;
+#endif
 #ifdef SIM_BUILD
         sim_harness_init();
 #endif
@@ -1577,6 +1588,9 @@ int main(void)
 
             if (due & MAIN_DUE_INPUT) {
                 hal_debug_sub = 1;          /* which call is blocking? */
+#if defined(COMPOSER_INPUT_SURVEY)
+                if ((int32_t)(now_ms - survey_keypad_start_ms) >= 0)
+#endif
                 keypad_poll_limited();
 
                 hal_debug_sub = 4;
@@ -1588,7 +1602,7 @@ int main(void)
                 for (int slot = 0; slot < HAL_KNOBS15; ++slot) {
                     int delta = hal_knobs15_take_delta(slot);
                     if (delta != 0)
-                        survey_toast("KNOB SLOT", (unsigned)slot,
+                        survey_toast("KNOB", (unsigned)slot,
                                      (unsigned)(delta < 0 ? 0 : 1));
                 }
 #else
@@ -1607,7 +1621,7 @@ int main(void)
                 if (detents) {
                     had_input = 1;
 #if defined(COMPOSER_INPUT_SURVEY)
-                    survey_toast("MAIN ENCODER", 0u,
+                    survey_toast("ENC", 0u,
                                  (unsigned)(detents < 0 ? 0 : 1));
 #else
                     u1_nav_adjust(detents, 0, 0);
@@ -1624,7 +1638,7 @@ int main(void)
 #if defined(COMPOSER_INPUT_SURVEY)
                     if (ev.value != 0 &&
                         (ev.type == HAL_EV_PAD || ev.type == HAL_EV_BUTTON))
-                        survey_toast(ev.type == HAL_EV_PAD ? "PAD" : "BUTTON",
+                        survey_toast(ev.type == HAL_EV_PAD ? "PAD" : "BTN",
                                      ev.id, (unsigned)ev.value);
 #else
                     if (ev.type == HAL_EV_PAD) pad_event(&ev);
@@ -1640,14 +1654,22 @@ int main(void)
                 if ((int32_t)(now_ms - survey_next_status_ms) >= 0 &&
                     (uint32_t)(now_ms - survey_last_event_ms) >= 2000u) {
                     hal_keypad_status_t ks;
-                    char detail[40];
                     hal_keypad_get_status(&ks);
-                    ui_snprintf(detail, sizeof detail,
-                                "R%u C%02X/%02X E%u P%u",
+                    ui_snprintf(g_survey_status, sizeof g_survey_status,
+                                "R%u %02X/%02X E%u P%u",
                                 (unsigned)ks.ready, (unsigned)ks.cfg[0],
                                 (unsigned)ks.cfg[1], (unsigned)ks.errors,
                                 (unsigned)ks.polls);
-                    u3_toast("KEYPAD STATUS", detail);
+                    ui_snprintf(g_survey_error, sizeof g_survey_error,
+                                "I2C %08X EV %u",
+                                (unsigned)ks.last_error,
+                                (unsigned)ks.events);
+                    ui_snprintf(g_survey_mux, sizeof g_survey_mux,
+                                "M %u/%u/%u/%u",
+                                (unsigned)hal_buttons_mux_select_mismatches(0u),
+                                (unsigned)hal_buttons_mux_select_mismatches(1u),
+                                (unsigned)hal_buttons_mux_select_mismatches(2u),
+                                (unsigned)hal_buttons_mux_select_mismatches(3u));
                     survey_next_status_ms = now_ms + 5000u;
                 }
 #endif

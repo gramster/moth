@@ -205,6 +205,19 @@ UI_SIZE void screen_draw(void)
              (unsigned)hal_audio_underruns, (unsigned)g_seq_late,
              (unsigned)g_drops, (unsigned)m_mean,
              (unsigned)(g_loop_max / COMPOSER_CYCLES_PER_US), g_status);
+#if defined(COMPOSER_INPUT_SURVEY)
+    extern char g_survey_status[48], g_survey_error[48];
+    extern char g_survey_event[48], g_survey_knob[48];
+    extern char g_survey_mux[48];
+    ui_snprintf(l0, sizeof l0, "INPUT SURVEY");
+    ui_snprintf(l1, sizeof l1, "%s", g_survey_status);
+    ui_snprintf(l2, sizeof l2, "%s", g_survey_error);
+    ui_snprintf(l3, sizeof l3, "%s", g_survey_event);
+    ui_snprintf(l4, sizeof l4, "%s", g_survey_knob);
+    ui_snprintf(l5, sizeof l5, "PRESS A PAD AND PLAY");
+    ui_snprintf(l6, sizeof l6, "TURN ONE KNOB AT A TIME");
+    ui_snprintf(l7, sizeof l7, "%s", g_survey_mux);
+#endif
 
     /* A full page is all libplay v0.3.1 offers; skip it when every line is
      * unchanged.  A per-line update is an SDK request. */
