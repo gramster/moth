@@ -463,16 +463,19 @@ image is
 SHA-256 `a833397a2c67f42da33a556a865f1bcf12695432be59d0ab318c5fa3659e8a12`.
 The extracted image matches the compiled binary. It was flashed as the sole
 active firmware on the Play+ card. Its display was blank immediately after
-the update, before input could be tested. Unlike the working ROM-font survey,
-that build still ran Moth's large font upload and splash during boot. This is
-a likely display-path cause; the physical result does not establish a keypad
-polling failure. SDK commit `4c5b9f2` also limits polling of a partially
+the update, before input could be tested. A comparison of the compiled ROM
+survey and mux diagnostic shows both bypassed the large font upload, so that
+path does not explain the different physical results. The pad frame in a
+photo of the blank state shows the app reached its running loop, but does not
+establish whether the display or input path failed. SDK commit `4c5b9f2`
+also limits polling of a partially
 configured keypad to one attempt every 20 ms, and a host test verifies the
 configured chip still delivers events.
 
-The next unflashed candidate skips the large font and splash path entirely,
-shows the ROM-font survey first, and waits three seconds before keypad
-polling. This isolates display startup from later input activity. It is
+The next candidate retains the ROM-font survey and waits three seconds
+before keypad polling, separating startup display behavior from later input
+activity. It was staged as the card's sole active firmware and byte checked
+before eject. Its source is
 `/Volumes/EXT4T/gram/repos/moth/apps/composer/build/lp_m7_plus_input_survey_delay/PlayPlus_InputSurveyDelay.ppf`,
 SHA-256 `6786b5ee289d35adf386e65ff99e738b60db55e7820b44837ae39c09f5fb65c6`.
 Its extracted payload matches the compiled image. In QEMU with the new
