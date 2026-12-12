@@ -273,6 +273,14 @@ identify the timer as the failure point. SDK commit `22cad97` adds an opt-in
 diagnostic rearm of the LPSPI4/DMA LED sender after each stage frame. The
 third image is `apps/composer/build/lp_m7_plus_pad/PlayPlus_Stages_03.ppf`,
 SHA-256 `a944cbb25cbf6b69f500ac375ac456a3466656d840cea9d60c575f486b8a3050`.
+It passed Play+ QEMU integration and package extraction and was staged as the
+card's sole `/Firmware/PlayPlus_v1.3.0.ppf` for its physical test.
+The third image again left two green pads on hardware. The LED sender's
+rearm did not resolve the repeated-frame ambiguity. SDK commit `769e270`
+allows a diagnostic build to emit exactly one chosen stage. The next image
+emits only stage three, immediately before `hal_init()`, as three green pads:
+`apps/composer/build/lp_m7_plus_pad3/PlayPlus_Once03.ppf`, SHA-256
+`0efbd67f18f439b1d1a08895f1841c45a8160c016c984683411281a41f237ca1`.
 It passed Play+ QEMU integration and package extraction and is staged as the
 card's sole `/Firmware/PlayPlus_v1.3.0.ppf`. Its physical result is pending.
 
