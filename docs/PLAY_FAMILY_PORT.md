@@ -216,6 +216,16 @@ PlayEmu's bare reset state, the watchdog-only diagnostic reaches `main()`
 but reports display status `6` because no accepted PLL/PFD source is active.
 The emulator's reset clock state is not proof of the physical bootloader's
 handoff. Physical cold-start PC, fault status and mailbox remain unread.
+In bare PlayEmu QEMU without the synthetic clock handoff, the current Moth
+Play+ image stops before `hal_init()` with mailbox code `0x105`: the SDK
+refuses to retune PLL2 while FlexSPI selects the shared SEMC pre-clock. That
+is a deliberately conservative safety check, and QEMU's all-zero reset
+clocks are not evidence that the physical bootloader gives Moth the same
+state. The Play+ has no separate visible status LED, but its pads could
+display a boot error once the LPSPI4 clock is available. A minimal
+display-plus-pad-LED transport image is staged at
+`../play-ce/build/playplus-hardware-check/PlayPlus_LedM_01.ppf` for physical
+warm-path validation before the SDK uses pad error codes.
 
 Polyend's [Play emergency-update instructions](https://backstage.polyend.com/t/how-do-i-perform-the-emergency-flashing-procedure-with-polyend-play/284)
 say to put a `.ppf` in the SD card's `/Firmware` folder, hold the recessed
